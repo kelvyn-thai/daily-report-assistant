@@ -12,5 +12,9 @@
   "license": "MIT",
   "engines": {
     "node": ">=20"
+  },
+  "author": {
+    "name": "Kelvyn Thai",
+    "url": "https://github.com/kelvyn-thai"
   }
 }

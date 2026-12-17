@@ -30,6 +30,8 @@ Can people outside the publishing organization open the artifact, install it, co
 
 ## Conclusions
 
+The per-organization rule below is a **current platform limitation**, not a product requirement. The goal remains an app anyone with a compatible Claude account can use; if the platform later runs connectors for outside viewers, one link can serve everyone. The owner is arranging the outside-account test.
+
 1. **Channel 2 (Claude link) = per organization.** Publish once per organization or per individual, share inside. Works without cloning for end users; the publisher does the one-time steps.
 2. A single public QR or link that lets strangers use their own Jira and Slack is **not supported** by the documented platform rules. Do not promise it.
 3. A public link can still be useful as a read-only landing page, but this app's page would show "connectors not available" there. Not recommended.

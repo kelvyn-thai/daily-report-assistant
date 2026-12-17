@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This is a small, dependency-free project; please keep it that way.
+Thanks for helping. Maintainer: [Kelvyn Thai](https://github.com/kelvyn-thai); open an issue or pull request on the repository. This is a small, dependency-free project; please keep it that way.
 
 ## Setup
 

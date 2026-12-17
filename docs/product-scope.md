@@ -24,4 +24,6 @@ Scheduling (reminders or prepared drafts). The config schema reserves `schedule.
 
 ## Distribution, stated honestly
 
+Current platform limitation, not a permanent requirement; the long-term goal is use by anyone with a compatible Claude account.
+
 Connector calls run only for viewers inside the publisher's organization (see [distribution-verification.md](distribution-verification.md); documented, outside-organization test still owed). One shared link therefore serves one organization; any other organization publishes its own copy from a release ([publish-your-own-copy.md](publish-your-own-copy.md)). A single public link or QR for strangers to use with their own Jira and Slack is not supported.

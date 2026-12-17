@@ -36,6 +36,10 @@ Connector calls run with the viewer's own account, and Claude does **not** run c
 
 Slack channel · reminder keyword · Jira issue types · project keys · statuses left out of Today · optional To Do suggestions and optional stream-filter regex · greeting · the three section labels · default Blocker text · timezone. Defaults are neutral: nothing is excluded and no stream filter is applied.
 
+## Author and licence
+
+By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev.to/kelvynthai) · [LinkedIn](https://www.linkedin.com/in/kelvyn-thai-822a52171/). Proposed licence: MIT (holder proposed as Kelvyn Thai), not final until the owner confirms the right to release.
+
 ## Build and test (developers)
 
 Requires Node 20+, no dependencies.

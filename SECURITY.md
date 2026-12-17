@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Use GitHub's private "Report a vulnerability" feature on the repository (Security tab). If that is unavailable, contact the maintainer at **[MAINTAINER CONTACT - owner to fill in before publishing]**. Expect an acknowledgement within a few working days.
+Please do not open a public issue for a security problem. Use GitHub's private vulnerability reporting: on the repository, open the Security tab and choose "Report a vulnerability". The maintainer must enable it in the repository settings before the first release. Expect an acknowledgement within a few working days. Maintainer: [Kelvyn Thai](https://github.com/kelvyn-thai).
 
 ## Scope and design guarantees
 
