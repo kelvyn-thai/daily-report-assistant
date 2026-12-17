@@ -1,0 +1,41 @@
+<p align="center"><img src="assets/logo.svg" width="96" alt="Daily Report Assistant logo"></p>
+
+# Daily Report Assistant
+
+Builds your **Yesterday / Today / Blocker** stand-up from your own Jira items and posts it as your reply in your team's daily-report Slack thread. It runs as a Claude Artifact, so there is no server, no database of our own and no API token (your settings live in Claude's per-user storage). Everything uses *your* Jira and Slack connectors in *your* Claude account.
+
+> **Status: release candidate, licence pending.** The MIT licence in this repo is a proposal until the owner confirms. See [LICENSE](LICENSE).
+
+![Report ready](assets/screenshots/02-report-ready.png)
+*Screenshots use synthetic sample data only.*
+
+## Use it (no coding)
+
+You need a Claude account with the **Jira (Atlassian)** and **Slack** connectors turned on.
+
+1. Open the app link from the person who published it for your organization, or [publish your own copy in about five minutes](docs/publish-your-own-copy.md).
+2. Optional: click **Install as an app** (shown only in the Claude desktop app).
+3. First run: pick your Slack channel in **Settings**, then Save.
+4. **Generate from Jira**, edit the text, **Check duplicate**, **Submit to thread**, **Confirm**.
+
+Nothing is posted until you confirm, and the duplicate check runs again right before posting. Full walkthrough: [docs/install-and-usage.md](docs/install-and-usage.md).
+
+### Who can open it?
+
+Connector calls run with the viewer's own account, and Claude does **not** run connector calls for people outside the publisher's organization or for anonymous public-link viewers. So one shared link serves one organization. Another organization publishes its own copy from this repo's release. Evidence and the test still owed: [docs/distribution-verification.md](docs/distribution-verification.md).
+
+## What you can configure (Settings, per user, private)
+
+Slack channel · reminder keyword · Jira issue types · project keys · statuses left out of Today · optional To Do suggestions and optional stream-filter regex · greeting · the three section labels · default Blocker text · timezone. Defaults are neutral: nothing is excluded and no stream filter is applied.
+
+## Build and test (developers)
+
+Requires Node 20+, no dependencies.
+
+```bash
+npm test          # 54 unit tests (node --test)
+npm run build     # reproducible build into dist/
+npm run demo      # run the built app on localhost with synthetic data, no network
+```
+
+Architecture: [docs/architecture.md](docs/architecture.md). Privacy and security: [docs/privacy-and-security.md](docs/privacy-and-security.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
