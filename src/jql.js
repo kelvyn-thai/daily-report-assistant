@@ -8,6 +8,8 @@ const scope = (cfg) => [
   cfg.jira.projects.length && `project in (${list(cfg.jira.projects)})`,
 ].filter(Boolean);
 
+const sprint = (cfg) => (cfg.jira.sprints.length ? one('sprint', cfg.jira.sprints) : 'sprint in openSprints()');
+
 const build = (clauses, order) => `${clauses.join(' AND ')} ORDER BY ${order}`;
 
 export function yesterdayJql(cfg, { previousWorkday, today }) {
@@ -18,7 +20,7 @@ export function todayJql(cfg) {
   const { activeCategories: cats, includedStatuses: sts, excludedStatuses: out } = cfg.jira;
   const include = [cats.length && one('statusCategory', cats), sts.length && one('status', sts)].filter(Boolean);
   if (include.length === 0) return null;
-  const clauses = [...scope(cfg), 'assignee = currentUser()', include.length > 1 ? `(${include.join(' OR ')})` : include[0]];
+  const clauses = [...scope(cfg), 'assignee = currentUser()', include.length > 1 ? `(${include.join(' OR ')})` : include[0], sprint(cfg)];
   if (out.length) clauses.push(`status NOT IN (${list(out)})`);
   return build(clauses, 'Rank ASC');
 }
@@ -26,5 +28,5 @@ export function todayJql(cfg) {
 export function fallbackJql(cfg) {
   const sts = cfg.jira.todoFallback.statuses;
   const what = sts.length ? one('status', sts) : `statusCategory = ${q('To Do')}`;
-  return build([...scope(cfg), 'assignee = currentUser()', what, 'sprint in openSprints()'], 'Rank ASC');
+  return build([...scope(cfg), 'assignee = currentUser()', what, sprint(cfg)], 'Rank ASC');
 }

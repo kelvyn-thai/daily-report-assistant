@@ -6,6 +6,7 @@ export function defaultConfig(timezone = 'UTC') {
       cloudId: null,
       issueTypes: [],
       projects: [],
+      sprints: [],
       includedStatuses: [],
       excludedStatuses: [],
       yesterdayCategories: ['Done'],
@@ -79,6 +80,7 @@ export function validateConfig(c) {
     if (!valueList(j.issueTypes)) e.push('jira.issueTypes must be a list of issue type names');
     if (!strList(j.projects)) e.push('jira.projects must be a list of keys');
     else if (!j.projects.every((p) => /^[A-Z][A-Z0-9_]*$/.test(p))) e.push('jira.projects entries must look like project keys');
+    if (!valueList(j.sprints)) e.push('jira.sprints must be a list of sprint names');
     if (!valueList(j.includedStatuses)) e.push('jira.includedStatuses must be a list of status names');
     if (!valueList(j.excludedStatuses)) e.push('jira.excludedStatuses must be a list of status names');
     if (!categoryList(j.yesterdayCategories)) e.push('jira.yesterdayCategories must be To Do, In Progress or Done');

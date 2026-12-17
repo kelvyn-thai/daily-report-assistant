@@ -58,6 +58,7 @@ export function initSettings({ $, state, saveConfig, onTheme, onLanguage, onTime
     change: (fn) => commit((x) => set(x, fn(get(x))), 'a-err'), ...extra,
   });
   const fields = [
+    field('f-sprint', 'fSprint', (c) => c.jira.sprints, (x, v) => { x.jira.sprints = v; }, { options: () => [], custom: true, empty: () => t('emptySprint'), hint: 'hintSprint', warn: () => unknownWarn('sprint', state.cfg.jira.sprints) }),
     field('f-types', 'fTypes', (c) => c.jira.issueTypes, (x, v) => { x.jira.issueTypes = v; }, { options: metaTypes, custom: true, empty: () => t('emptyTypes'), hint: 'hintTypes', warn: () => unknownWarn('issuetype', state.cfg.jira.issueTypes), suggest: () => metaTypes().map((o) => o.value).filter((v) => /^(task|sub-?task)$/i.test(v)) }),
     field('f-ycat', 'fYesterday', (c) => c.jira.yesterdayCategories, (x, v) => { x.jira.yesterdayCategories = v; }, { options: categories, fixed: true, show: catLabel, empty: () => t('emptyAny'), hint: 'hintYesterday' }),
     field('f-tcat', 'fTodayCat', (c) => c.jira.activeCategories, (x, v) => { x.jira.activeCategories = v; }, { options: categories, fixed: true, show: catLabel, empty: () => t('emptyNone'), warn: () => (configWarnings(state.cfg).todayEmpty ? { key: 'warnTodayEmpty' } : null) }),

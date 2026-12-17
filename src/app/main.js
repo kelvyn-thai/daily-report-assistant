@@ -162,10 +162,12 @@ function paintConn() {
   }));
 }
 
+const sprintScope = () => state.cfg.jira.sprints.join(', ') || t('sprintCurrent');
+
 function paintEditor() {
   const empty = state.nothing && state.generatedFor && editorText() === state.generatedText;
   $('empty').hidden = !empty;
-  if (empty) $('empty').textContent = t('emptyBanner', { date: fmtDate(state.generatedFor), types: state.cfg.jira.issueTypes.join(', ') || t('typesAny') });
+  if (empty) $('empty').textContent = t('emptyBanner', { date: fmtDate(state.generatedFor), types: state.cfg.jira.issueTypes.join(', ') || t('typesAny'), scope: sprintScope() });
   const edited = state.generatedText !== '' && editorText() !== state.generatedText;
   $('edited').hidden = !edited;
   $('discard').hidden = !edited || state.armed;
@@ -262,9 +264,9 @@ async function doGenerate() {
     paintEvidence();
     const past = forDate < todayYmd();
     if (state.nothing) say('');
-    else say(past ? t('generatedPast', { date: fmtDate(forDate) }) : t('generated', { done: out.selection.yesterday.length, todo: out.selection.today.length }));
+    else say((past ? t('generatedPast', { date: fmtDate(forDate) }) : t('generated', { done: out.selection.yesterday.length, todo: out.selection.today.length })) + ' ' + t('sprintScoped', { scope: sprintScope() }));
   } catch (e) {
-    state.unknownValues = Object.fromEntries(['issuetype', 'status'].map((f) => [f, (e?.values ?? []).filter((v) => v.field === f).map((v) => v.value)]));
+    state.unknownValues = Object.fromEntries(['issuetype', 'status', 'sprint'].map((f) => [f, (e?.values ?? []).filter((v) => v.field === f).map((v) => v.value)]));
     settings.paint();
     state.conn.jira = 'bad';
     say(t('jiraFail', { err: describeError(e) }), 'err');

@@ -29,6 +29,7 @@ The page lists your Slack channels. Pick one under **Slack channel** on the Dail
 | Language, theme | Preferences | English, system |
 | Timezone | Preferences | your browser's zone |
 | Greeting, three section labels, default text of the third section | Preferences | `Daily update`, Yesterday / Today / Blocker, `None` |
+| Sprint for Today and To Do suggestions | Advanced | current (active) sprint; type a sprint name to use another. Yesterday is not limited by sprint |
 | Issue types | Advanced | none selected = all types |
 | Yesterday categories | Advanced | Done |
 | Today categories, extra included statuses, left-out statuses | Advanced | In Progress, none, none |

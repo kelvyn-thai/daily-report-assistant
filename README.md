@@ -45,7 +45,7 @@ By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev
 Requires Node 20+, no dependencies.
 
 ```bash
-npm test          # 95 unit tests (node --test)
+npm test          # 100 unit tests (node --test)
 npm run build     # reproducible build into dist/
 npm run demo      # run the built app on localhost with synthetic data, no network
 ```

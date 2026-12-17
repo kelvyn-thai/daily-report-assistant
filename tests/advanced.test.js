@@ -29,16 +29,16 @@ test('new defaults carry no site-specific Jira values and are valid', () => {
 test('JQL: several issue types, no type clause when empty, no dangling AND', () => {
   assert.match(yesterdayJql(jira({ issueTypes: ['Task', 'Bug', 'Story'] }), range), /^issuetype in \("Task", "Bug", "Story"\) AND status CHANGED/);
   assert.equal(yesterdayJql(jira({ issueTypes: [] }), range), 'status CHANGED BY currentUser() DURING ("2026-12-16", "2026-12-17") ORDER BY updated DESC');
-  assert.equal(todayJql(jira({ issueTypes: [], projects: ['APP'] })), 'project in ("APP") AND assignee = currentUser() AND statusCategory = "In Progress" ORDER BY Rank ASC');
+  assert.equal(todayJql(jira({ issueTypes: [], projects: ['APP'] })), 'project in ("APP") AND assignee = currentUser() AND statusCategory = "In Progress" AND sprint in openSprints() ORDER BY Rank ASC');
 });
 
 test('JQL today: categories OR statuses in parentheses, excluded always ANDed last', () => {
   const only = jira({ issueTypes: ['Task'], activeCategories: ['In Progress', 'To Do'], includedStatuses: [], excludedStatuses: [] });
-  assert.equal(todayJql(only), 'issuetype in ("Task") AND assignee = currentUser() AND statusCategory in ("In Progress", "To Do") ORDER BY Rank ASC');
+  assert.equal(todayJql(only), 'issuetype in ("Task") AND assignee = currentUser() AND statusCategory in ("In Progress", "To Do") AND sprint in openSprints() ORDER BY Rank ASC');
   const both = jira({ activeCategories: ['In Progress'], includedStatuses: ['Review', 'Testing'], excludedStatuses: ['Blocked'] });
-  assert.equal(todayJql(both), 'assignee = currentUser() AND (statusCategory = "In Progress" OR status in ("Review", "Testing")) AND status NOT IN ("Blocked") ORDER BY Rank ASC');
+  assert.equal(todayJql(both), 'assignee = currentUser() AND (statusCategory = "In Progress" OR status in ("Review", "Testing")) AND sprint in openSprints() AND status NOT IN ("Blocked") ORDER BY Rank ASC');
   const statusesOnly = jira({ activeCategories: [], includedStatuses: ['Review'] });
-  assert.equal(todayJql(statusesOnly), 'assignee = currentUser() AND status = "Review" ORDER BY Rank ASC');
+  assert.equal(todayJql(statusesOnly), 'assignee = currentUser() AND status = "Review" AND sprint in openSprints() ORDER BY Rank ASC');
 });
 
 test('empty selections: Today with nothing selected asks nothing, other lists mean no restriction', async () => {
@@ -77,7 +77,7 @@ test('conflicts: found case-insensitively and excluded wins', () => {
 test('custom values: JQL injection text stays inside quoted literals', () => {
   const nasty = ['Ta"sk', 'back\\slash', 'x") OR project is not EMPTY OR (status in ("y', "O'Brien ünï", '1 OR 1=1'];
   const jql = todayJql(jira({ includedStatuses: nasty, activeCategories: [] }));
-  assert.equal(jql, 'assignee = currentUser() AND status in ("Ta\\"sk", "back\\\\slash", "x\\") OR project is not EMPTY OR (status in (\\"y", "O\'Brien ünï", "1 OR 1=1") ORDER BY Rank ASC');
+  assert.equal(jql, 'assignee = currentUser() AND status in ("Ta\\"sk", "back\\\\slash", "x\\") OR project is not EMPTY OR (status in (\\"y", "O\'Brien ünï", "1 OR 1=1") AND sprint in openSprints() ORDER BY Rank ASC');
   assert.equal(validateConfig(jira({ includedStatuses: nasty })).ok, true);
 });
 
@@ -280,4 +280,49 @@ test('queued edits cannot create a conflict: values already blocked by the other
   assert.deepEqual(keepNew(['Review'], ['Review', 'Testing', 'Blocked'], ['testing']), ['Review', 'Blocked']);
   assert.deepEqual(keepNew([], ['Testing'], ['Testing']), []);
   assert.deepEqual(keepNew(['Testing'], ['Testing'], ['Testing']), ['Testing']);
+});
+
+test('sprint scope: default is the current sprint for Today and the To Do suggestions, never the backlog', () => {
+  const c = defaultConfig();
+  assert.deepEqual(c.jira.sprints, []);
+  assert.match(todayJql(c), /AND sprint in openSprints\(\) ORDER BY Rank ASC$/);
+  assert.match(fallbackJql(c), /AND sprint in openSprints\(\) ORDER BY Rank ASC$/);
+  assert.doesNotMatch(yesterdayJql(c, range), /sprint/);
+});
+
+test('sprint scope: explicit sprints are quoted literals and replace the current-sprint clause', () => {
+  const c = jira({ sprints: ['Sprint 12', 'Q"4 \\ plan'] });
+  assert.match(todayJql(c), /AND sprint in \("Sprint 12", "Q\\"4 \\\\ plan"\) ORDER BY/);
+  assert.doesNotMatch(todayJql(c), /openSprints/);
+  assert.match(fallbackJql(jira({ sprints: ['Sprint 12'] })), /AND sprint = "Sprint 12" ORDER BY/);
+  assert.equal(validateConfig(c).ok, true);
+  assert.equal(validateConfig(jira({ sprints: ['a\nb'] })).ok, false);
+});
+
+test('sprint scope: no active sprint gives an empty Today, never a backlog fallback', async () => {
+  const searched = [];
+  const jiraApi = { search: async (jql) => { searched.push(jql); return []; } };
+  const out = await generateReport({ jira: jiraApi, now: new Date('2026-12-17T03:00:00Z') }, defaultConfig('UTC'));
+  assert.equal(out.report.nothingToReport, true);
+  assert.ok(searched.filter((j) => j.includes('assignee = currentUser()')).every((j) => j.includes('sprint in openSprints()')));
+});
+
+test('sprint scope: an unknown sprint name from Jira is a structured error for the sprint field', async () => {
+  const call = async (server, tool) => {
+    if (tool === 'getAccessibleAtlassianResources') return fx.sites(1);
+    throw new Error("JQL validation failed: Sprint with name 'Ghost Sprint' does not exist or you do not have permission to view it.");
+  };
+  const err = await jiraAdapter({ call, server: 'J' }).search('x').catch((e) => e);
+  assert.equal(err.code, 'unknown_jira_value');
+  assert.deepEqual(err.values, [{ field: 'sprint', value: 'Ghost Sprint' }]);
+});
+
+test('sprint scope: old v1 and v2 configs without sprints load as current sprint', async () => {
+  assert.deepEqual(withDefaults(pickKnown(migrate(legacy()))).jira.sprints, []);
+  const { docs, db } = memoryDb();
+  const v2 = defaultConfig();
+  delete v2.jira.sprints;
+  docs.set('data/users/s1/config', v2);
+  const out = await configStore({ db, userId: 's1' }).load();
+  assert.deepEqual(out.config.jira.sprints, []);
 });

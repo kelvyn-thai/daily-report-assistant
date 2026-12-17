@@ -6,6 +6,7 @@ First independent open-source preparation, rebuilt on the redesigned UI (setting
 
 - Removed organisation-specific defaults. Defaults are now neutral: no excluded statuses, no stream filter (regex now optional and off), greeting "Daily update", UTC unless the browser reports a zone.
 - New Settings fields: the three section labels and the default Blocker text (greeting, keyword, stream pattern, statuses, categories and timezone are configurable too).
+- Today and To Do suggestions are limited to the current sprint by default (configurable); Yesterday is not.
 - Hardening: connector error results are thrown, never read as success; a stream regex matching empty text is rejected; blank greeting adds no empty line.
 - To Do suggestions now work without a stream filter (first items of the open sprint, capped).
 - Tests: fixtures and examples rewritten with synthetic data; default-dependent tests now set their rules explicitly; one test added for the neutral defaults.

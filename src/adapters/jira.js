@@ -1,9 +1,9 @@
 import { normalizeIssues, pickCloudId, pickSiteUrl } from '../jira.js';
 import { normalizeNames, normalizeStatuses, optionsFromIssues, pickProjectIssueTypes, pickStatuses, RECENT_ISSUES_JQL } from '../jira-options.js';
 
-const UNKNOWN_VALUE = /The value '(.+?)' does not exist for the field '(\w+)'/g;
+const UNKNOWN_VALUE = /The value '(.+?)' does not exist for the field '(\w+)'|Sprint with name '(.+?)' does not exist/g;
 const friendly = (message) => {
-  const found = [...String(message).matchAll(UNKNOWN_VALUE)].map((m) => ({ field: m[2], value: m[1] }));
+  const found = [...String(message).matchAll(UNKNOWN_VALUE)].map((m) => (m[3] ? { field: 'sprint', value: m[3] } : { field: m[2], value: m[1] }));
   if (!found.length) return null;
   const err = new Error(`unknown_jira_value: Jira does not know ${found.map((f) => `${f.field} "${f.value}"`).join(', ')}. Remove or fix it in Advanced settings.`);
   err.code = 'unknown_jira_value';
