@@ -59,7 +59,7 @@ test('generateReport runs the three queries and formats the report', async () =>
   assert.equal(queries[0].input.cloudId, '00000000-0000-0000-0000-000000000001');
   assert.match(queries[0].input.jql, /DURING \("2026-12-16", "2026-12-17"\)/);
   assert.equal(out.report.nothingToReport, false);
-  assert.match(out.report.text, /^Daily update\nYesterday:\n• \[APP-1\]/);
+  assert.match(out.report.text, /^Daily update\n\nYesterday:\n\n• \[APP-1\]/);
 });
 
 test('generateReport skips the fallback query when disabled', async () => {

@@ -124,11 +124,11 @@ test('formatReport: layout, empty sections, nothing to report', () => {
   const full = formatReport({ yesterday: norm([fx.doneIssue]), today: norm([fx.stillOpen]) }, cfg);
   assert.equal(
     full.text,
-    ['Daily update', 'Yesterday:', '• [APP-1] [Alpha] Build form', 'Today:', '• [APP-3] [Beta] Other', 'Blocker:', '• None'].join('\n'),
+    ['Daily update', '', 'Yesterday:', '', '• [APP-1] [Alpha] Build form', '', 'Today:', '', '• [APP-3] [Beta] Other', '', 'Blocker:', '', '• None'].join('\n'),
   );
   assert.equal(full.nothingToReport, false);
   const onlyYesterday = formatReport({ yesterday: norm([fx.doneIssue]), today: [] }, cfg);
-  assert.match(onlyYesterday.text, /Today:\n• None/);
+  assert.match(onlyYesterday.text, /Today:\n\n• None/);
   assert.equal(onlyYesterday.nothingToReport, false);
   assert.equal(formatReport({ yesterday: [], today: [] }, cfg).nothingToReport, true);
 });
@@ -192,4 +192,10 @@ test('streamRegex that matches empty text is rejected, empty means off', () => {
 test('blank greeting adds no empty first line', () => {
   const c = withDefaults({ report: { greeting: '  ' } });
   assert.equal(formatReport({ yesterday: [], today: [] }, c).text.split('\n')[0], 'Yesterday:');
+});
+
+test('formatReport: every section header sits on its own line after a blank line so Slack never nests it under a bullet', () => {
+  const text = formatReport({ yesterday: norm([fx.doneIssue]), today: norm([fx.stillOpen, fx.doneIssue]) }, cfg).text;
+  for (const header of ['Yesterday:', 'Today:', 'Blocker:']) assert.ok(text.includes(`\n\n${header}\n\n•`) || text.startsWith(`${header}\n\n•`), header);
+  assert.ok(!/•[^\n]*\n(Today|Blocker):/.test(text));
 });

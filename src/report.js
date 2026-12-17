@@ -10,7 +10,8 @@ export const linesFromText = (text, cfg) => {
 
 export function composeMessage({ yesterday, today, blocker }, cfg) {
   const s = cfg.report.sections;
-  return [cfg.report.greeting.trim() ? cfg.report.greeting : null, `${s.yesterday}:`, ...yesterday, `${s.today}:`, ...today, `${s.blocker}:`, ...blocker].filter((l) => l !== null).join('\n');
+  const block = (title, lines) => `${title}:\n\n${lines.join('\n')}`;
+  return [cfg.report.greeting.trim() ? cfg.report.greeting : null, block(s.yesterday, yesterday), block(s.today, today), block(s.blocker, blocker)].filter((b) => b !== null).join('\n\n');
 }
 
 export function formatReport({ yesterday, today }, cfg) {
