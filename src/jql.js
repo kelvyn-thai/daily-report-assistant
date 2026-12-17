@@ -1,22 +1,30 @@
 const q = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const list = (a) => a.map(q).join(', ');
 
-const scope = (cfg) => {
-  const parts = [`issuetype in (${list(cfg.jira.issueTypes)})`];
-  if (cfg.jira.projects.length) parts.push(`project in (${list(cfg.jira.projects)})`);
-  return parts.join(' AND ');
-};
+const one = (field, a) => (a.length === 1 ? `${field} = ${q(a[0])}` : `${field} in (${list(a)})`);
 
-const notExcluded = (cfg) => (cfg.jira.excludedStatuses.length ? ` AND status NOT IN (${list(cfg.jira.excludedStatuses)})` : '');
+const scope = (cfg) => [
+  cfg.jira.issueTypes.length && `issuetype in (${list(cfg.jira.issueTypes)})`,
+  cfg.jira.projects.length && `project in (${list(cfg.jira.projects)})`,
+].filter(Boolean);
+
+const build = (clauses, order) => `${clauses.join(' AND ')} ORDER BY ${order}`;
 
 export function yesterdayJql(cfg, { previousWorkday, today }) {
-  return `${scope(cfg)} AND status CHANGED BY currentUser() DURING (${q(previousWorkday)}, ${q(today)}) ORDER BY updated DESC`;
+  return build([...scope(cfg), `status CHANGED BY currentUser() DURING (${q(previousWorkday)}, ${q(today)})`], 'updated DESC');
 }
 
 export function todayJql(cfg) {
-  return `${scope(cfg)} AND assignee = currentUser() AND statusCategory = ${q(cfg.jira.activeCategory)}${notExcluded(cfg)} ORDER BY Rank ASC`;
+  const { activeCategories: cats, includedStatuses: sts, excludedStatuses: out } = cfg.jira;
+  const include = [cats.length && one('statusCategory', cats), sts.length && one('status', sts)].filter(Boolean);
+  if (include.length === 0) return null;
+  const clauses = [...scope(cfg), 'assignee = currentUser()', include.length > 1 ? `(${include.join(' OR ')})` : include[0]];
+  if (out.length) clauses.push(`status NOT IN (${list(out)})`);
+  return build(clauses, 'Rank ASC');
 }
 
 export function fallbackJql(cfg) {
-  return `${scope(cfg)} AND assignee = currentUser() AND status = ${q(cfg.jira.todoFallback.status)} AND sprint in openSprints() ORDER BY Rank ASC`;
+  const sts = cfg.jira.todoFallback.statuses;
+  const what = sts.length ? one('status', sts) : `statusCategory = ${q('To Do')}`;
+  return build([...scope(cfg), 'assignee = currentUser()', what, 'sprint in openSprints()'], 'Rank ASC');
 }

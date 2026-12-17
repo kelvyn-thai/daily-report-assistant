@@ -13,34 +13,37 @@
 
 ## First run
 
-The Settings tab opens by itself. Pick the Slack channel (filter the list by typing), check the reminder keyword (the text of the bot message you reply to, for example `DAILY REPORT`), then **Save settings**. You can use an unsaved channel immediately; Save keeps it.
+The page lists your Slack channels. Pick one under **Slack channel** on the Daily report tab (your choice is saved automatically). Check the reminder keyword (the text of the bot message you reply to, for example `DAILY REPORT`) under Settings, Advanced settings.
 
 ## Daily use
 
-1. **Generate from Jira.** Reads your own items. "Yesterday" = items whose status you changed since the previous working day and that are Done. "Today" = your items in the active status category, minus excluded statuses.
-2. Edit any of the three text boxes. The preview shows the exact Slack message.
-3. **Check duplicate.** The app finds today's reminder message in the channel and confirms you have not replied in its thread. If it cannot prove that, it stops and says why.
-4. **Submit to thread**, then **Confirm: post as me**. The message is frozen at the first click so what you confirm is what is posted. The duplicate check runs once more right before posting.
+1. **Generate from Jira.** Reads your own items. "Yesterday" = items whose status you changed since the previous working day and that are in the chosen categories (default Done). "Today" = your items in the chosen categories (default In Progress), plus any extra statuses, minus statuses you leave out. Pick another **Report date** to prepare a past day.
+2. Edit the report text directly. What you see is exactly what is posted. **Jira evidence** shows the items behind it.
+3. The page checks the day's thread by itself and tells you whether you can post (or why not: already replied, reminder not found, could not verify). **Check again** repeats it.
+4. **Submit to thread**, then **Confirm post**. The text is frozen while you confirm, and the duplicate check runs once more right before posting.
 
-## Settings reference
+## Settings reference (all saved automatically, private to you)
 
-| Setting | Meaning | Default |
+| Setting | Where | Default |
 |---|---|---|
-| Channel | Slack channel with the reminder thread | none (you pick) |
-| Reminder keyword | Text that identifies the reminder bot message | `DAILY REPORT` |
-| Issue types | Jira types to read | `Task, Sub-task` |
-| Project keys | Limit to these projects | empty (all) |
-| Statuses left out of Today | e.g. `In Review` | empty |
-| To Do suggestions | If nothing is in progress, suggest open-sprint To Do items | on |
-| Stream filter | Optional regex on the summary prefix; suggestions must share a prefix with something you finished | empty (off) |
-| Greeting | First line of the message | `Daily update` |
-| Section labels | Names of the three sections | Yesterday / Today / Blocker |
-| Blocker text | Default line in the third section | `None` |
-| Timezone | IANA zone for "today" and working days | your browser's zone |
+| Language, theme | Preferences | English, system |
+| Timezone | Preferences | your browser's zone |
+| Greeting, three section labels, default text of the third section | Preferences | `Daily update`, Yesterday / Today / Blocker, `None` |
+| Issue types | Advanced | none selected = all types |
+| Yesterday categories | Advanced | Done |
+| Today categories, extra included statuses, left-out statuses | Advanced | In Progress, none, none |
+| To Do suggestions: on/off, count, statuses | Advanced | on, 2, any To Do status |
+| Stream pattern (regex on the summary prefix, optional) | Advanced | empty (off) |
+| Slack reminder keyword | Advanced | `DAILY REPORT` |
+| Automatic reporting | Daily report tab | off |
 
-Not configurable in the UI yet: Jira status categories (`Done`, `In Progress`), the To Do status name, working days and holidays. Teams with non-English Jira status names need a code change.
+Options in the pickers come from your own recent Jira issues; type to add any other value. **Reset preferences** deletes your saved settings.
 
-**Reset my settings** deletes your saved settings document.
+Not in the UI: project keys, the Jira site id (only matters with several Jira sites; the page then reports that it cannot choose), working days and holidays. They exist in the saved config.
+
+## Automatic reporting (optional, off by default)
+
+The page cannot create or read scheduled tasks. It builds a setup prompt you copy into the Claude desktop app, which then creates the task using your own connectors. The default mode only prepares a draft for you to post. Posting automatically is a separate explicit choice made in that panel. The manual flow above is unaffected.
 
 ## Troubleshooting
 
@@ -48,7 +51,7 @@ Not configurable in the UI yet: Jira status categories (`Done`, `In Progress`), 
 |---|---|
 | "Connect Jira and Slack in Claude settings" | Enable the connectors, reload. |
 | "needs you to reconnect it" | Reconnect the connector in Claude settings. |
-| "reminder message was not found" | Check channel and keyword; the reminder must have been posted today in your timezone. |
+| "No ... message found" | Check channel, date and keyword; the reminder must have been posted today in your timezone. |
 | "More than one bot message matches" | Make the keyword more specific. |
 | "Could not prove you have not replied" | Nothing is posted by design; read the reason shown and retry. |
 | Page says connectors are not available in this view | You are likely outside the publisher's organization or on a public link. Publish your own copy. |

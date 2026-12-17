@@ -1,23 +1,42 @@
-import { defaultConfig, pickKnown, validateConfig, withDefaults } from '../config.js';
+import { defaultConfig, migrate, pickKnown, validateConfig, withDefaults } from '../config.js';
 
 export function configStore({ db, userId }) {
   const doc = () => db.doc(`data/users/${userId}/config`);
+  let backup = null;
   return {
     load: async () => {
       const snap = await doc().get();
       if (!snap.exists) return { config: null };
       const raw = snap.data();
-      if (raw.version !== 1) return { config: null, tooNew: raw.version > 1, raw: undefined };
-      const config = withDefaults(pickKnown(raw));
+      if (raw.version !== 1 && raw.version !== 2) return { config: null, tooNew: raw.version > 2, raw: undefined };
+      const config = withDefaults(pickKnown(migrate(raw)));
       const { ok, errors } = validateConfig(config);
-      return ok ? { config } : { config: null, invalid: errors };
+      if (!ok) return { config: null, invalid: errors };
+      if (raw.version === 1) backup = raw;
+      return { config };
     },
     save: async (config) => {
       const { ok, errors } = validateConfig(config);
       if (!ok) throw new Error(`invalid_config: ${errors.join('; ')}`);
+      if (backup) {
+        const saved = db.doc(`data/users/${userId}/config-v1-backup`);
+        if (!(await saved.get()).exists) await saved.set(backup);
+        backup = null;
+      }
       await doc().set(config);
     },
     reset: () => doc().delete(),
     defaults: defaultConfig,
+  };
+}
+
+export function optionsStore({ db, userId }) {
+  const doc = () => db.doc(`data/users/${userId}/jira-options`);
+  return {
+    load: async () => {
+      const snap = await doc().get();
+      return snap.exists ? snap.data() : null;
+    },
+    save: (entry) => doc().set(entry),
   };
 }

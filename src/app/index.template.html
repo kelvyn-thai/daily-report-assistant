@@ -4,82 +4,212 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Report Assistant</title>
-<meta name="claude:search" content="Builds a daily Yesterday, Today and Blocker report from your own Jira items and posts it as your reply in a daily report Slack thread. Wording, issue types and statuses are configurable. First-run setup picks the Slack channel; settings are saved per person. Plain light page with tabs, text fields and buttons.">
+<meta name="claude:search" content="Builds a daily Yesterday, Today and Blocker report from your own Jira items into one editable text box and posts it as your reply in a daily report Slack thread, for today or an earlier date. Channel, date and automatic-reporting setup are on the main page; preferences are in Settings. Compact page with light and dark themes.">
 <style>
-:root{--ink:#1d1d1f;--muted:#57575c;--line:#d2d2d7;--bg:#f5f5f7;--accent:#1d1d1f}
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#1c1f23;--muted:#5d646c;--line:#dcdfe2;--accent:#0f766e;--accent-ink:#fff;--warn-bg:#fff4dc;--warn-line:#e0b24a;--warn-ink:#6b4a00;--ok:#126b3a;--err:#a02222;--err-bg:#fdecec;--soft:#eef0f1;--focus:#1a56db;color-scheme:light}
+[data-theme=dark]{--bg:#16181b;--panel:#1e2125;--ink:#e8eaec;--muted:#a1a8b0;--line:#363b41;--accent:#3fb8ad;--accent-ink:#06201d;--warn-bg:#3a2e12;--warn-line:#8a6a1c;--warn-ink:#f0d48a;--ok:#5fd08a;--err:#ff8a8a;--err-bg:#3a1c1c;--soft:#272b30;--focus:#7aa7ff;color-scheme:dark}
 *{box-sizing:border-box}
-body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px 48px;color:var(--ink)}
-h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:22px 0 8px}
-.muted{color:var(--muted);font-size:13px}
-nav{display:flex;gap:6px;margin:14px 0}
-nav button[aria-selected=true]{background:var(--ink);color:#fff}
-select{width:100%;font:15px system-ui;padding:9px 10px;min-height:44px;border:1px solid #8e8e93;border-radius:8px;background:#fff;color:var(--ink)}
-textarea,input[type=text]{width:100%;font:14px/1.5 ui-monospace,monospace;padding:9px 10px;border:1px solid #8e8e93;border-radius:8px;background:#fff;color:var(--ink)}
-textarea{min-height:84px;resize:vertical}
-button{font:600 14px system-ui;min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
-button.primary{background:var(--ink);color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid #0a64d8;outline-offset:2px}
-.table-wrap{overflow-x:auto;margin-top:10px}
-table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px} td,th{border-bottom:1px solid #e5e5ea;padding:6px 8px;text-align:left;vertical-align:top}
-#status{margin:12px 0;padding:10px 12px;background:var(--bg);border-left:4px solid var(--ink);border-radius:6px;font-size:14px;white-space:pre-wrap}
-.row{margin:10px 0} label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-.actions{display:flex;flex-wrap:wrap;gap:0;margin-top:10px;align-items:center}
-.actions .muted{margin-left:4px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{max-width:760px;margin:0 auto;padding:16px 16px 32px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+h1{font-size:17px;font-weight:650;margin:0;letter-spacing:-.01em}
+.conn{display:flex;gap:6px;font-size:12px;color:var(--muted)}.conn span{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--soft)}.conn i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}.conn .ok i{background:var(--ok)}.conn .bad{background:var(--err-bg);color:var(--err)}.conn .bad i{background:var(--err)}
+#empty{padding:10px 12px;margin:0;border-bottom:1px solid var(--line);background:var(--soft);font-size:13px}
+td a{color:var(--accent);text-decoration:underline;display:inline-block;padding:6px 0}
+.tabs{display:flex;gap:2px;margin-left:auto;background:var(--soft);padding:2px;border-radius:8px}
+.tabs button{border:0;background:none;color:var(--muted);padding:5px 12px;border-radius:6px;font:inherit;cursor:pointer;min-height:32px}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+button,select,input,textarea{font:inherit;color:var(--ink);touch-action:manipulation}
+.chip:hover,.seg button:hover,.tabs button:hover{color:var(--ink);border-color:var(--muted)}
+.btn{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:550}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.quiet{border-color:transparent;background:none;color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field>span{font-size:12px;color:var(--muted)}
+select,input[type=text],input[type=date],input[type=time],input[list]{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);width:100%}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.target{margin:10px 0 8px;padding:8px 10px;border-radius:8px;background:var(--soft);display:flex;gap:8px;align-items:center;font-size:13px}
+.target.past{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line)}
+.target.bad{background:var(--err-bg);color:var(--err)}
+.target .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.target.ok .dot{background:var(--ok)}.target.past .dot{background:var(--warn-line)}.target.bad .dot{background:var(--err)}
+.target .sp{margin-left:auto;flex:none}
+.editor{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.editor-head{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.editor-head .sp{margin-left:auto;display:flex;gap:2px}
+.editor-head .btn{min-height:30px;padding:0 8px;font-size:12px}
+textarea#report{display:block;width:100%;height:268px;border:0;padding:12px;resize:vertical;background:transparent;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+textarea::placeholder,input::placeholder{color:var(--muted);opacity:1}
+textarea#report:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--focus)}
+details{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-top:8px}
+details>summary{padding:8px 12px;cursor:pointer;color:var(--muted);list-style:none;display:flex;gap:8px;align-items:center;min-height:36px}
+details>summary::before{content:"▸";font-size:16px;line-height:1;width:16px;text-align:center;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>summary::-webkit-details-marker{display:none}
+details .in{padding:4px 12px 12px;border-top:1px solid var(--line)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:420px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.footer{display:flex;gap:10px;align-items:center;margin-top:12px}
+#status{flex:1;min-height:20px;color:var(--muted);font-size:13px;white-space:pre-wrap}
+#status.err{color:var(--err)}#status.okk{color:var(--ok)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.confirm span{font-size:13px;font-weight:550}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 11px;cursor:pointer;font-size:13px;min-height:32px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.seg{display:inline-flex;background:var(--soft);padding:2px;border-radius:8px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:6px;cursor:pointer;color:var(--muted);min-height:32px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pill{padding:1px 8px;border-radius:999px;background:var(--soft);font-size:12px}
+.sched-sum{margin-left:auto}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.sect{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.sect h2{font-size:13px;margin:0;font-weight:650}
+.saved{font-size:12px;color:var(--ok);margin-left:auto;opacity:0;transition:opacity .2s}.saved.on{opacity:1}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.danger{color:var(--err)}
+.err-text{color:var(--err);font-size:12.5px;min-height:0}
 [hidden]{display:none!important}
-#jira-empty{padding:14px 12px;border:1px dashed #8e8e93;border-radius:8px;color:var(--muted);margin-top:10px}
-textarea::placeholder,input::placeholder{color:#6e6e73}
-#status.busy{border-left-color:#0a64d8}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-@media (max-width:480px){textarea,input[type=text]{font-size:16px}body{padding:16px 12px 40px}button{flex:1 1 100%;margin-right:0}nav button{flex:1 1 0}}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--line);cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{left:19px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.muted{color:var(--muted);font-size:12.5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:560px){.chip,.seg button,.tabs button,.btn,.btn.quiet,.editor-head .btn,select,input{min-height:44px}.bar{grid-template-columns:1fr 1fr}.bar .btn{grid-column:1/-1}.grid2{grid-template-columns:1fr}.footer{flex-wrap:wrap}input,select,textarea{font-size:16px!important}}
+.ms{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ms>label{font-size:12px;color:var(--muted)}
+.ms-field{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:40px;padding:4px 6px 4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:text}
+.ms-field:focus-within{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+.ms.warn .ms-field{border-color:var(--warn-line)}
+.ms-tag{display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:1px 2px 1px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:13px;line-height:20px}
+.ms-tag.custom{border-style:dashed}
+.ms-tag span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-tag button,.ms-more{border:0;background:none;color:var(--muted);cursor:pointer;min-width:24px;min-height:24px;border-radius:4px;font-size:15px;line-height:1;padding:0}
+.ms-tag button:hover{color:var(--ink);background:var(--line)}
+.ms-more{padding:0 8px;font-size:12.5px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.ms-input{flex:1 1 90px;min-width:60px;border:0!important;outline:0!important;background:transparent;min-height:28px!important;padding:0 4px!important;width:auto!important;box-shadow:none!important}
+.ms-input::placeholder{color:var(--muted)}
+.ms-caret{border:0;background:none;color:var(--muted);cursor:pointer;min-width:32px;min-height:32px;margin-left:auto;font-size:14px}
+.ms-pop{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);overflow:hidden}
+.ms-tools{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ms-tools .btn{min-height:28px;padding:0 8px;font-size:12px}
+.ms-tools .cnt{margin-left:auto}
+.ms-list{list-style:none;margin:0;padding:4px;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.ms-grp{padding:6px 8px 2px;font-size:11.5px;color:var(--muted)}
+.ms-opt{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 8px;border-radius:6px;cursor:pointer}
+.ms-opt[aria-selected=true]{font-weight:600}
+.ms-opt.act{background:var(--soft);outline:2px solid var(--focus);outline-offset:-2px}
+.ms-opt[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.ms-opt:hover:not([aria-disabled=true]){background:var(--soft)}
+.ms-box{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px;color:var(--accent-ink)}
+.ms-opt[aria-selected=true] .ms-box{background:var(--accent);border-color:var(--accent)}
+.ms-opt .why{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:400}
+.ms-none{padding:10px 12px;font-size:13px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ms-hint{margin:0;font-size:12px;color:var(--muted)}
+.ms-warnbox{margin:0;padding:6px 10px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ms-warnbox .btn{min-height:28px;padding:0 8px;font-size:12px}
+.metabar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.metabar .btn{min-height:28px;padding:0 8px;font-size:12px}
+.advgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rulebox{border:0;margin:0;background:none}.rulebox>summary{padding:0}
+.rule{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:8px;padding:8px 10px;margin:0;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.rule b{color:var(--accent)}
+@media (max-width:560px){.advgrid{grid-template-columns:1fr}.ms-opt{min-height:44px}.ms-tools .btn,.ms-tag button,.metabar .btn{min-height:36px}.ms-tag button{min-width:36px}}
 </style>
 </head>
 <body>
-<h1>Daily Report Assistant</h1>
-<div class="muted" id="context">Starting…</div>
-<nav role="tablist" style="margin:12px 0"><button id="tab-report" role="tab" aria-selected="true">Daily Report</button><button id="tab-settings" role="tab" aria-selected="false">Settings</button><button id="reload" style="margin-left:auto" aria-label="Refresh the page">Refresh</button></nav>
-<div id="status" role="status" aria-live="polite">Loading…</div>
+<div class="app">
+<header>
+  <h1>Daily Report Assistant</h1>
+  <div class="conn" id="conn" role="group" data-i18n-aria="connTitle"></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tab-report" aria-selected="true" data-i18n="tabReport">Daily report</button><button role="tab" id="tab-settings" aria-selected="false" data-i18n="tabSettings">Settings</button></div>
+  <button class="btn quiet" id="reload" data-i18n="refresh">Refresh</button>
+</header>
 
-<section id="report">
-  <div class="actions"><button id="gen" class="primary" disabled>Generate from Jira</button><span class="muted">Reads only your own Jira items of the types set in Settings.</span></div>
-  <p id="jira-empty">No Jira items loaded yet. Click Generate from Jira to load your items for yesterday and today.</p>
-  <div class="table-wrap" hidden><table id="jira"><thead><tr><th>Key</th><th>Type</th><th>Status</th><th>Summary</th><th>Used in</th></tr></thead><tbody></tbody></table></div>
-  <h2>Report (edit before posting)</h2>
-  <label for="yesterday" id="l-yesterday">Yesterday</label><textarea id="yesterday" placeholder="Filled in when you generate. You can also type your own lines."></textarea>
-  <label for="today" id="l-today">Today</label><textarea id="today"></textarea>
-  <label for="blocker" id="l-blocker">Blocker</label><textarea id="blocker"></textarea>
-  <h2>Preview of the Slack message</h2>
-  <textarea id="preview" readonly aria-label="Slack message preview"></textarea>
-  <div class="actions"><button id="check" disabled>Check duplicate</button><button id="submit" class="primary" disabled>Submit to thread</button></div>
+<section id="report-page">
+  <div class="bar">
+    <label class="field"><span data-i18n="channel">Slack channel</span><select id="channel"><option value="" data-i18n="loading">Loading…</option></select></label>
+    <label class="field"><span data-i18n="reportDate">Report date</span><input type="date" id="date"></label>
+    <button class="btn primary" id="gen" disabled data-i18n="generate">Generate from Jira</button>
+  </div>
+  <div class="target" id="target" role="status" aria-live="polite"></div>
+  <div class="editor">
+    <div class="editor-head"><span data-i18n="report">Report</span><span id="edited" class="pill" data-i18n="edited" hidden>Edited</span>
+      <div class="sp"><button class="btn quiet" id="discard" hidden data-i18n="discard">Discard edits</button><button class="btn quiet" id="copy" data-i18n="copy">Copy report</button></div></div>
+    <p id="empty" hidden></p>
+    <textarea id="report" data-i18n-aria="reportAria" data-i18n-ph="reportPh" spellcheck="false"></textarea>
+  </div>
+  <details id="evidence"><summary id="ev-sum" data-i18n="evidence">Jira evidence</summary>
+    <div class="in"><div class="table-wrap"><table id="jira"><thead><tr><th data-i18n="colKey">Key</th><th data-i18n="colStatus">Status</th><th data-i18n="colSummary">Summary</th><th data-i18n="colUsed">Used in</th></tr></thead><tbody></tbody></table></div></div></details>
+  <div class="confirm" id="ask" hidden style="margin-top:8px"><span id="ask-text"></span><button class="btn" id="ask-keep" data-i18n="keepEdits">Keep my edits</button><button class="btn primary" id="ask-replace" data-i18n="replace">Replace</button></div>
+  <div class="footer">
+    <div id="status" role="status" aria-live="polite">Loading…</div>
+    <div id="act"><button class="btn primary" id="submit" disabled data-i18n="submit">Submit to thread</button></div>
+  </div>
+
+  <details id="sched"><summary><span data-i18n="schedTitle">Automatic reporting</span><span class="pill sched-sum" id="sched-sum"></span></summary>
+    <div class="in">
+      <div class="row" style="margin-top:10px"><label for="s-on" data-i18n="schedOn">Report automatically</label><button class="sw" id="s-on" role="switch" aria-checked="false"></button></div>
+      <div id="s-body" hidden>
+        <div class="grid2">
+          <label class="field"><span data-i18n="schedTime">Report time</span><input type="time" id="s-time"></label>
+          <div class="field"><span data-i18n="schedTz">Timezone (from Settings)</span><div style="min-height:36px;display:flex;align-items:center" id="s-tz"></div></div>
+        </div>
+        <div class="field" style="margin-top:10px"><span data-i18n="schedDays">Working days</span><div class="chips" id="days"></div></div>
+        <div class="field" style="margin-top:10px"><span data-i18n="schedMode">When it runs</span>
+          <div class="seg" id="mode" style="align-self:flex-start"><button aria-pressed="true" data-v="manual" data-i18n="modeManual">Draft only, I submit</button><button aria-pressed="false" data-v="auto" data-i18n="modeAuto">Submit automatically</button></div></div>
+        <div class="target" style="margin-top:12px" id="s-status"></div>
+        <p class="note" data-i18n="schedNote"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="s-copy" data-i18n="schedCopy">Copy setup prompt</button><button class="btn" id="s-confirm" data-i18n="schedDone">I created the task</button></div>
+        <div class="err-text" id="s-err" role="alert"></div>
+      </div>
+    </div></details>
 </section>
 
-<section id="settings" hidden>
-  <h2>Slack channel</h2>
-  <div class="row"><label for="channel-q">Filter your channels</label><input type="text" id="channel-q" placeholder="type to narrow the list"></div>
-  <div class="row"><label for="channel-select">Channel for your daily report</label><select id="channel-select"><option value="">Loading your channels…</option></select></div>
-  <div class="row muted">Selected: <span id="channel-selected">none</span> <span id="channel-hint"></span></div>
-  <div class="row"><label for="s-keyword">Reminder keyword (bot message to reply to)</label><input type="text" id="s-keyword"></div>
-  <h2>Jira</h2>
-  <div class="row"><label for="s-types">Issue types (comma separated)</label><input type="text" id="s-types"></div>
-  <div class="row"><label for="s-excluded">Statuses left out of Today (comma separated)</label><input type="text" id="s-excluded"></div>
-  <div class="row"><label for="s-cloudid">Jira site id (only needed if you have several Jira sites; empty = automatic)</label><input type="text" id="s-cloudid"></div>
-  <div class="row"><label for="s-projects">Project keys (comma separated, empty = all)</label><input type="text" id="s-projects" placeholder="e.g. APP, WEB"></div>
-  <div class="row"><label><input type="checkbox" id="s-fallback"> If nothing is in progress, suggest To Do items from the open sprint</label></div>
-  <div class="row"><label for="s-stream">Stream filter for those suggestions (optional regex matched against the summary prefix; needs something finished yesterday with the same prefix; empty = off)</label><input type="text" id="s-stream" placeholder="e.g. ^\[[^\]]+\]"></div>
-  <h2>Report</h2>
-  <div class="row"><label for="s-greeting">Greeting (first line of the message)</label><input type="text" id="s-greeting"></div>
-  <div class="row"><label for="s-l-yesterday">Label: first section</label><input type="text" id="s-l-yesterday"></div>
-  <div class="row"><label for="s-l-today">Label: second section</label><input type="text" id="s-l-today"></div>
-  <div class="row"><label for="s-l-blocker">Label: third section</label><input type="text" id="s-l-blocker"></div>
-  <div class="row"><label for="s-blocker">Default text for the third section</label><input type="text" id="s-blocker"></div>
-  <div class="row"><label for="s-timezone">Timezone (IANA, e.g. Asia/Singapore)</label><input type="text" id="s-timezone"></div>
-  <div><button id="save" class="primary">Save settings</button><button id="reset">Reset my settings</button></div>
+<section id="settings-page" hidden class="stack">
+  <div class="sect"><div class="row"><h2 data-i18n="setPrefs">Preferences</h2><span class="saved" id="saved" role="status" data-i18n="saved">Saved</span></div>
+    <div class="grid2" style="margin:0">
+      <label class="field"><span data-i18n="language">Language</span><select id="p-lang"><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
+      <div class="field"><span data-i18n="theme">Theme</span><div class="seg" id="p-theme" style="align-self:flex-start"><button data-v="system" aria-pressed="true" data-i18n="themeSystem">System</button><button data-v="light" aria-pressed="false" data-i18n="themeLight">Light</button><button data-v="dark" aria-pressed="false" data-i18n="themeDark">Dark</button></div></div>
+      <label class="field"><span data-i18n="timezone">Timezone</span><input type="text" id="p-tz" list="tz-list" autocomplete="off" spellcheck="false"><datalist id="tz-list"></datalist></label>
+      <label class="field"><span data-i18n="greeting">Default greeting</span><input type="text" id="p-greeting" autocomplete="off"></label>
+      <label class="field"><span data-i18n="labelFirst">First section label</span><input type="text" id="p-l-yesterday" autocomplete="off"></label>
+      <label class="field"><span data-i18n="labelSecond">Second section label</span><input type="text" id="p-l-today" autocomplete="off"></label>
+      <label class="field"><span data-i18n="labelThird">Third section label</span><input type="text" id="p-l-blocker" autocomplete="off"></label>
+      <label class="field"><span data-i18n="blockerDefault">Default text for the third section</span><input type="text" id="p-blocker" autocomplete="off"></label>
+    </div>
+    <div class="err-text" id="p-err" role="alert"></div>
+    <div class="row"><span class="note" style="margin:0" data-i18n="autosaveNote"></span><button class="btn danger" id="reset" data-i18n="resetPrefs">Reset preferences</button></div>
+    <div class="confirm" id="reset-c" hidden><span data-i18n="resetAsk"></span><button class="btn" id="reset-no" data-i18n="cancel">Cancel</button><button class="btn danger" id="reset-yes" data-i18n="delete">Delete</button></div>
+  </div>
+  <details class="sect" id="a-adv" style="padding:0;margin:0"><summary style="padding:14px" data-i18n="advanced">Advanced settings</summary>
+    <div class="in" style="display:flex;flex-direction:column;gap:14px;padding-top:12px">
+      <div class="metabar" id="a-meta" aria-live="polite"></div>
+      <div id="f-types"></div>
+      <div class="advgrid"><div id="f-ycat"></div><div id="f-tcat"></div></div>
+      <div class="advgrid"><div id="f-tinc"></div><div id="f-texc"></div></div>
+      <div class="row"><div><div id="a-fb-label" data-i18n="fallback">Suggest To Do items when nothing is in progress</div><div class="note" style="margin:0"><span data-i18n="fallbackMax">Up to</span> <select id="a-max" style="width:auto;min-height:30px"></select> <span data-i18n="fallbackSuffix">items from your current sprint</span></div></div><button class="sw" id="a-fb" role="switch" aria-labelledby="a-fb-label" aria-checked="true"></button></div>
+      <div id="f-fb"></div>
+      <details class="rulebox"><summary data-i18n="ruleTitle">What Jira is asked</summary><pre class="rule" id="a-rule"></pre></details>
+      <label class="field"><span data-i18n="keyword">Slack reminder keyword</span><input type="text" id="a-keyword" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span data-i18n="streamRegex">Stream pattern</span><input type="text" id="a-regex" autocomplete="off" spellcheck="false"></label>
+      <div class="err-text" id="a-err" role="alert"></div>
+    </div></details>
 </section>
 
-<div id="install-row" hidden><button id="install">Install as an app</button><span class="muted">Opens in its own window from the Claude desktop app. Uses your own Jira and Slack connections.</span></div>
-<p class="muted" style="margin-top:28px">Version {{VERSION}}. Your settings are stored privately for you only and contain no identity or report text. The app owner publishes the code that runs with your Jira and Slack permissions, and the owner and editors can see who opened the app. Nothing is posted until you confirm.</p>
+<div id="install-row" hidden style="margin-top:14px"><button class="btn" id="install" data-i18n="install">Install as an app</button> <span class="muted" data-i18n="installNote"></span></div>
+<p class="muted" style="margin-top:24px"><span data-i18n="version">Version</span> {{VERSION}}. <span data-i18n="footerBody"></span></p>
+</div>
 <script>window.APP_VERSION='{{VERSION}}';</script>
 <script type="module" src="src/app/main.js"></script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#report,#date').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

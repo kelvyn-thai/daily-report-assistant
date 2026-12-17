@@ -43,12 +43,25 @@ export function pickCloudId(raw) {
   return ids.length === 1 ? { cloudId: ids[0] } : { choices: ids };
 }
 
+export function pickSiteUrl(raw, cloudId) {
+  const o = parse(raw);
+  const sites = o?.data?.resources ?? o?.resources;
+  if (!Array.isArray(sites)) return null;
+  const site = sites.find((s) => (s.cloudId ?? s.id) === cloudId);
+  const url = typeof site?.url === 'string' ? site.url.replace(/\/+$/, '') : '';
+  return /^https:\/\/[a-z0-9.-]+$/i.test(url) ? url : null;
+}
+
 const dedupe = (items) => [...new Map(items.map((i) => [i.key, i])).values()];
 
+const lower = (xs) => new Set(xs.map((x) => x.toLowerCase()));
+
 export function selectItems({ yesterday, today, fallback }, cfg) {
-  const done = dedupe(yesterday).filter((i) => i.category === cfg.jira.yesterdayCategory);
+  const cats = lower(cfg.jira.yesterdayCategories);
+  const done = dedupe(yesterday).filter((i) => cats.size === 0 || cats.has(i.category.toLowerCase()));
   const doneKeys = new Set(done.map((i) => i.key));
-  let doing = dedupe(today).filter((i) => !cfg.jira.excludedStatuses.includes(i.status) && !doneKeys.has(i.key));
+  const excluded = lower(cfg.jira.excludedStatuses);
+  let doing = dedupe(today).filter((i) => !excluded.has(i.status.toLowerCase()) && !doneKeys.has(i.key));
   const fb = cfg.jira.todoFallback;
   if (doing.length === 0 && fb.enabled) {
     const candidates = dedupe(fallback).filter((i) => !doneKeys.has(i.key));

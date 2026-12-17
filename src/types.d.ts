@@ -1,14 +1,15 @@
 export interface Config {
-  version: 1;
+  version: 2;
   slack: { channelId: string | null; reminderKeyword: string };
   jira: {
     cloudId: string | null;
     issueTypes: string[];
     projects: string[];
+    includedStatuses: string[];
     excludedStatuses: string[];
-    yesterdayCategory: string;
-    activeCategory: string;
-    todoFallback: { enabled: boolean; status: string; maxItems: number; streamRegex: string };
+    yesterdayCategories: Array<'To Do' | 'In Progress' | 'Done'>;
+    activeCategories: Array<'To Do' | 'In Progress' | 'Done'>;
+    todoFallback: { enabled: boolean; statuses: string[]; maxItems: number; streamRegex: string };
   };
   schedule: {
     enabled: boolean;
@@ -17,7 +18,9 @@ export interface Config {
     workingDays: number[];
     holidays: string[];
     submit: 'manual' | 'auto';
+    setupConfirmedAt: string | null;
   };
+  prefs: { theme: 'system' | 'light' | 'dark'; language: 'en' | 'vi' };
   report: {
     greeting: string;
     sections: { yesterday: string; today: string; blocker: string };

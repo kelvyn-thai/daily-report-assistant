@@ -40,3 +40,11 @@ export function startOfDayEpoch(ymd, timezone) {
   const guess = local - offsetMs(local, timezone);
   return Math.floor((local - offsetMs(guess, timezone)) / 1000);
 }
+
+export const addDays = (ymd, n) => toYmd(toUtc(ymd) + n * DAY_MS);
+
+export const isYmd = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && toYmd(toUtc(s)) === s;
+
+export function dayWindow(ymd, timezone) {
+  return { oldest: startOfDayEpoch(ymd, timezone), latest: startOfDayEpoch(addDays(ymd, 1), timezone) };
+}

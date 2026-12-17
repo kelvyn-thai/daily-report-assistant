@@ -16,7 +16,7 @@ One small document per user at `data/users/<id>/config` (the `db` capability, pr
 
 ## External writes
 
-Besides your own settings document in Claude's per-user storage (save and reset), the only write is `slack_send_message`, reply to the reminder thread, after: preview, successful duplicate check, an explicit "Confirm: post as me" click, and a second duplicate check. Jira is read-only (`searchJiraIssuesUsingJql`, `getAccessibleAtlassianResources`). Slack reads: your profile, channel history, thread, your channels. `slack_search_users` is declared only so the app can read its tool description, which states your own Slack user id; it is never called.
+Besides your own settings document in Claude's per-user storage (save and reset), the only write is `slack_send_message`, reply to the reminder thread, after: preview, successful duplicate check, an explicit "Confirm: post as me" click, and a second duplicate check. Jira is read-only (`searchJiraIssuesUsingJql`, `getAccessibleAtlassianResources`, and `executeRead` with `listJiraProjects` / `listJiraStatuses` for the optional "Load the full list from Jira" button, which is not part of the default declaration and is unverified against a real connector). Slack reads: your profile, channel history, thread, your channels. `slack_search_users` is declared only so the app can read its tool description, which states your own Slack user id; it is never called.
 
 ## Fail-closed behaviour
 
@@ -24,7 +24,7 @@ Cannot find the reminder, cannot read the whole thread, cannot identify you, amb
 
 ## Known limits
 
-- Auto-submit is a config value in the schema but the page offers manual submit only.
+- Scheduling is optional and off by default. The page only produces a setup prompt for the Claude desktop app; it never schedules or auto-posts itself.
 - Slack and Jira connector output formats can change; parsers are tested against synthetic fixtures only and fail closed.
 - A published copy is trusted as much as its publisher. Review `dist/` before publishing; builds are reproducible from source.
 - Never put real data in issues or pull requests.

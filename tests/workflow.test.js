@@ -59,7 +59,7 @@ test('generateReport runs the three queries and formats the report', async () =>
   assert.equal(queries[0].input.cloudId, '00000000-0000-0000-0000-000000000001');
   assert.match(queries[0].input.jql, /DURING \("2026-12-16", "2026-12-17"\)/);
   assert.equal(out.report.nothingToReport, false);
-  assert.match(out.report.text, /^Daily update\nYesterday:\n• \[CA-1\]/);
+  assert.match(out.report.text, /^Daily update\nYesterday:\n• \[APP-1\]/);
 });
 
 test('generateReport skips the fallback query when disabled', async () => {
@@ -153,7 +153,7 @@ test('config store: load, save validation, tolerant read, too-new version, reset
   assert.equal((await store.load()).config.slack.channelId, 'C0TESTCHAN1');
   docs.set('data/users/u1/config', { ...cfg, futureSetting: true });
   assert.equal((await store.load()).config.futureSetting, undefined);
-  docs.set('data/users/u1/config', { version: 2 });
+  docs.set('data/users/u1/config', { version: 3 });
   assert.equal((await store.load()).tooNew, true);
   await store.reset();
   assert.deepEqual(await store.load(), { config: null });

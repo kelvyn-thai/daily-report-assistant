@@ -13,7 +13,7 @@ test('build copies source modules unchanged and stamps the version', () => {
   execFileSync('node', [join(root, 'scripts/build.mjs'), out]);
   const html = readFileSync(join(out, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /\{\{VERSION\}\}/);
-  assert.match(html, /Version \d+\.\d+\.\d+\+/);
+  assert.match(html, />Version<\/span> \d+\.\d+\.\d+\+/);
   assert.match(html, /src="src\/app\/main\.js"/);
   for (const f of walk(join(root, 'src')).filter((x) => x.endsWith('.js'))) {
     const rel = f.slice(join(root, 'src').length);

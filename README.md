@@ -34,7 +34,7 @@ Connector calls run with the viewer's own account, and Claude does **not** run c
 
 ## What you can configure (Settings, per user, private)
 
-Slack channel · reminder keyword · Jira issue types · project keys · statuses left out of Today · optional To Do suggestions and optional stream-filter regex · greeting · the three section labels · default Blocker text · timezone. Defaults are neutral: nothing is excluded and no stream filter is applied.
+Slack channel · reminder keyword · Jira issue types, categories and statuses · optional To Do suggestions and optional stream-filter regex · greeting · the three section labels · default Blocker text · timezone · language and theme. Defaults are neutral: all issue types, nothing excluded, no stream filter. Optional automatic reporting is off by default.
 
 ## Author and licence
 
@@ -45,7 +45,7 @@ By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev
 Requires Node 20+, no dependencies.
 
 ```bash
-npm test          # 54 unit tests (node --test)
+npm test          # 95 unit tests (node --test)
 npm run build     # reproducible build into dist/
 npm run demo      # run the built app on localhost with synthetic data, no network
 ```

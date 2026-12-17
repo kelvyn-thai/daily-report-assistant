@@ -2,11 +2,11 @@
 
 ## 0.3.0 - release candidate (unreleased)
 
-First independent open-source preparation.
+First independent open-source preparation, rebuilt on the redesigned UI (settings v2, language and theme, report date, optional scheduling prompt).
 
-- Removed organisation-specific defaults. Defaults are now neutral: no excluded statuses (was a two-status list), no stream filter (was a bracket-prefix regex), greeting "Daily update", UTC unless the browser reports a zone.
-- New Settings fields: project keys, stream-filter regex (optional, off by default), the three section labels, default Blocker text.
-- UI text follows the configured issue types and section labels.
+- Removed organisation-specific defaults. Defaults are now neutral: no excluded statuses, no stream filter (regex now optional and off), greeting "Daily update", UTC unless the browser reports a zone.
+- New Settings fields: the three section labels and the default Blocker text (greeting, keyword, stream pattern, statuses, categories and timezone are configurable too).
+- Hardening: connector error results are thrown, never read as success; a stream regex matching empty text is rejected; blank greeting adds no empty line.
 - To Do suggestions now work without a stream filter (first items of the open sprint, capped).
 - Tests: fixtures and examples rewritten with synthetic data; default-dependent tests now set their rules explicitly; one test added for the neutral defaults.
 - Added `npm run demo` (stubbed runtime, synthetic data), logo, screenshots, docs, QR script (not run).

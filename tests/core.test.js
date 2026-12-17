@@ -7,7 +7,7 @@ import { normalizeIssues, pickCloudId, selectItems } from '../src/jira.js';
 import { formatReport } from '../src/report.js';
 import * as fx from './fixtures/shapes.js';
 
-const cfg = withDefaults({ jira: { excludedStatuses: ['In Review'], todoFallback: { streamRegex: '^\\[[^\\]]+\\]' } } });
+const cfg = withDefaults({ jira: { issueTypes: ['Task', 'Sub-task'], excludedStatuses: ['In Review'], todoFallback: { statuses: ['TODO'], streamRegex: '^\\[[^\\]]+\\]' } } });
 
 test('default config is valid and manual by default', () => {
   assert.deepEqual(validateConfig(cfg), { ok: true, errors: [] });
@@ -16,7 +16,7 @@ test('default config is valid and manual by default', () => {
 });
 
 test('validateConfig rejects bad input', () => {
-  const bad = withDefaults({ schedule: { submit: 'draft', time: '9am', timezone: 'Mars/Base' }, slack: { channelId: 'x' }, jira: { issueTypes: [] } });
+  const bad = withDefaults({ schedule: { submit: 'draft', time: '9am', timezone: 'Mars/Base' }, slack: { channelId: 'x' }, jira: { issueTypes: 'Task' } });
   const { ok, errors } = validateConfig(bad);
   assert.equal(ok, false);
   assert.ok(errors.length >= 5, errors.join('; '));
@@ -62,8 +62,8 @@ test('JQL matches the verified rules', () => {
 });
 
 test('JQL escapes quotes and adds project scope', () => {
-  const c = withDefaults({ jira: { issueTypes: ['Ta"sk'], projects: ['CA'] } });
-  assert.match(todayJql(c), /issuetype in \("Ta\\"sk"\) AND project in \("CA"\)/);
+  const c = withDefaults({ jira: { issueTypes: ['Ta"sk'], projects: ['APP'] } });
+  assert.match(todayJql(c), /issuetype in \("Ta\\"sk"\) AND project in \("APP"\)/);
 });
 
 test('normalizeIssues accepts chat shape, bridge shape and JSON text', () => {
@@ -71,13 +71,13 @@ test('normalizeIssues accepts chat shape, bridge shape and JSON text', () => {
   const a = normalizeIssues(fx.chatShape(items));
   assert.deepEqual(normalizeIssues(fx.bridgeShape(items)), a);
   assert.deepEqual(normalizeIssues(JSON.stringify(fx.chatShape(items))), a);
-  assert.deepEqual(a[0], { key: 'CA-1', summary: '[Alpha] Build form', type: 'Task', status: 'Done', category: 'Done' });
+  assert.deepEqual(a[0], { key: 'APP-1', summary: '[Alpha] Build form', type: 'Task', status: 'Done', category: 'Done' });
 });
 
 test('normalizeIssues fails loudly on unknown shapes', () => {
   assert.throws(() => normalizeIssues({ foo: 1 }), /unknown_jira_shape/);
   assert.throws(() => normalizeIssues('not json'), /unknown_jira_shape/);
-  assert.throws(() => normalizeIssues(fx.chatShape([{ key: 'CA-1' }])), /unknown_jira_shape/);
+  assert.throws(() => normalizeIssues(fx.chatShape([{ key: 'APP-1' }])), /unknown_jira_shape/);
 });
 
 test('pickCloudId reads cloudId and asks to choose when several', () => {
@@ -90,17 +90,17 @@ const norm = (xs) => normalizeIssues(fx.chatShape(xs));
 
 test('selectItems: yesterday keeps Done only, today keeps active and drops excluded statuses', () => {
   const r = selectItems({ yesterday: norm([fx.doneIssue, fx.stillOpen, fx.doneSub]), today: norm([fx.stillOpen, fx.inQa]), fallback: [] }, cfg);
-  assert.deepEqual(r.yesterday.map((i) => i.key), ['CA-1', 'CA-2']);
-  assert.deepEqual(r.today.map((i) => i.key), ['CA-3']);
+  assert.deepEqual(r.yesterday.map((i) => i.key), ['APP-1', 'APP-2']);
+  assert.deepEqual(r.today.map((i) => i.key), ['APP-3']);
 });
 
 test('selectItems: fallback only when nothing active, same stream only, capped', () => {
   const fb = norm([fx.todoOtherStream, fx.todoSameStream]);
   const y = norm([fx.doneIssue]);
   const r = selectItems({ yesterday: y, today: [], fallback: fb }, cfg);
-  assert.deepEqual(r.today.map((i) => i.key), ['CA-5']);
+  assert.deepEqual(r.today.map((i) => i.key), ['APP-5']);
   const withActive = selectItems({ yesterday: y, today: norm([fx.stillOpen]), fallback: fb }, cfg);
-  assert.deepEqual(withActive.today.map((i) => i.key), ['CA-3']);
+  assert.deepEqual(withActive.today.map((i) => i.key), ['APP-3']);
   const off = selectItems({ yesterday: y, today: [], fallback: fb }, withDefaults({ jira: { todoFallback: { enabled: false } } }));
   assert.deepEqual(off.today, []);
 });
@@ -112,7 +112,7 @@ test('defaults ship no company rules: nothing excluded, stream filter off, neutr
   assert.equal(d.report.greeting, 'Daily update');
   const fb = norm([fx.todoOtherStream, fx.todoSameStream]);
   const r = selectItems({ yesterday: norm([fx.doneIssue]), today: [], fallback: fb }, d);
-  assert.deepEqual(r.today.map((i) => i.key), ['CA-6', 'CA-5']);
+  assert.deepEqual(r.today.map((i) => i.key), ['APP-6', 'APP-5']);
 });
 
 test('selectItems dedupes by key', () => {
@@ -124,7 +124,7 @@ test('formatReport: layout, empty sections, nothing to report', () => {
   const full = formatReport({ yesterday: norm([fx.doneIssue]), today: norm([fx.stillOpen]) }, cfg);
   assert.equal(
     full.text,
-    ['Daily update', 'Yesterday:', '• [CA-1] [Alpha] Build form', 'Today:', '• [CA-3] [Beta] Other', 'Blocker:', '• None'].join('\n'),
+    ['Daily update', 'Yesterday:', '• [APP-1] [Alpha] Build form', 'Today:', '• [APP-3] [Beta] Other', 'Blocker:', '• None'].join('\n'),
   );
   assert.equal(full.nothingToReport, false);
   const onlyYesterday = formatReport({ yesterday: norm([fx.doneIssue]), today: [] }, cfg);
@@ -134,8 +134,8 @@ test('formatReport: layout, empty sections, nothing to report', () => {
 });
 
 test('formatReport does not interpret $ patterns in summaries', () => {
-  const i = { key: 'CA-9', summary: "cost $& and $' check", type: 'Task', status: 'Done', category: 'Done' };
-  assert.match(formatReport({ yesterday: [i], today: [] }, cfg).text, /\[CA-9\] cost \$& and \$' check/);
+  const i = { key: 'APP-9', summary: "cost $& and $' check", type: 'Task', status: 'Done', category: 'Done' };
+  assert.match(formatReport({ yesterday: [i], today: [] }, cfg).text, /\[APP-9\] cost \$& and \$' check/);
 });
 
 test('config rejects unknown keys such as stored identity, and missing timezone or regex', () => {
@@ -156,13 +156,13 @@ test('previousWorkingDay handles a long closure', () => {
 
 test('titleFormat replaces every placeholder occurrence', () => {
   const c = withDefaults({ report: { titleFormat: '{key}/{key}: {summary}' } });
-  const i = { key: 'CA-1', summary: 'S', type: 'Task', status: 'Done', category: 'Done' };
-  assert.match(formatReport({ yesterday: [i], today: [] }, c).text, /• CA-1\/CA-1: S/);
+  const i = { key: 'APP-1', summary: 'S', type: 'Task', status: 'Done', category: 'Done' };
+  assert.match(formatReport({ yesterday: [i], today: [] }, c).text, /• APP-1\/APP-1: S/);
 });
 
 test('today list never repeats an item already reported as done yesterday', () => {
   const r = selectItems({ yesterday: norm([fx.doneIssue]), today: norm([fx.doneIssue, fx.stillOpen]), fallback: [] }, cfg);
-  assert.deepEqual(r.today.map((i) => i.key), ['CA-3']);
+  assert.deepEqual(r.today.map((i) => i.key), ['APP-3']);
 });
 
 test('startOfDayEpoch gives local midnight as epoch seconds', () => {

@@ -2,8 +2,8 @@
 # Release hygiene scan over tracked and untracked (non-ignored) text files. Exit 1 on any hit.
 cd "$(dirname "$0")/.." || exit 2
 fail=0
-scan() { # name, pattern, [exclude-regex]
-  out=$(git grep -InE --untracked --exclude-standard "$2" -- . ':!scripts/scan-release.sh' ':!docs/release-candidate-notes.md' | { if [ -n "$3" ]; then grep -vE "$3"; else cat; fi; })
+scan() { # name, pattern, [exclude-regex]; case-insensitive
+  out=$(git grep -InEi --untracked --exclude-standard "$2" -- . ':!scripts/scan-release.sh' ':!docs/release-candidate-notes.md' | { if [ -n "$3" ]; then grep -vE "$3"; else cat; fi; })
   if [ -n "$out" ]; then echo "HIT [$1]"; echo "$out"; fail=1; else echo "clean [$1]"; fi
 }
 scan secrets '(api[_-]?key|secret|passw(or)?d|bearer |xox[abprs]-|ghp_|sk-[A-Za-z0-9]{10}|AKIA[0-9A-Z]{12}|BEGIN [A-Z ]*PRIVATE KEY)' 'index.template.html:.*claude\?\.hot'

@@ -13,13 +13,13 @@ Command: `./scripts/scan-release.sh` (uses `git grep` over all non-ignored files
 | URLs | any `http(s)://` other than example domains, localhost, doc sources | clean (`example.atlassian.net` in one synthetic fixture is allowed) |
 | UUIDs | any UUID other than all-zero synthetic ones | clean |
 
-Manual: all fixtures and demo data re-read; people are `Alice/Bob/Carol/Me Example`, channel `#team-daily` and `#project-alpha`, Jira keys `CA-n` and `APP-n`. Screenshots were produced from the demo runtime only.
+Manual: all fixtures and demo data re-read; people are `Alice/Bob/Carol/Me Example`, channel `#team-daily` and `#project-alpha`, Jira keys `APP-n`. Screenshots were produced from the demo runtime only.
 
 ## Behaviour checks (code and tests)
 
-- Manual submit is the only mode in the page (`schedule.submit` defaults to `manual`; nothing reads `auto`).
+- Posting from the page is always manual: Submit then Confirm. Optional scheduling only generates a setup prompt for the Claude desktop app (`src/schedule.js`); `schedule.submit` defaults to `manual`.
 - Only one call site posts: `submitReport` in `src/workflow.js`, which runs `checkDuplicate` first; the page reaches it only from the armed "Confirm: post as me" click. Tests: "submitReport never posts on SKIP and re-checks before posting".
-- Connector tools used: `searchJiraIssuesUsingJql`, `getAccessibleAtlassianResources`, `slack_read_user_profile`, `slack_read_channel`, `slack_read_thread`, `slack_list_user_channels`, `slack_send_message` (call), `slack_search_users` (description only). Command: `grep -rhoE "'(slack_[a-z_]+|searchJira[A-Za-z]+|getAccessible[A-Za-z]+)'" src | sort | uniq -c`.
+- Connector tools used: `searchJiraIssuesUsingJql`, `getAccessibleAtlassianResources`, `slack_read_user_profile`, `slack_read_channel`, `slack_read_thread`, `slack_list_user_channels`, `slack_send_message` (call), `slack_search_users` (description only), `executeRead` for `listJiraProjects` and `listJiraStatuses` (optional full-list button; needs declaring and is unverified). Command: `grep -rhoE "'(slack_[a-z_]+|searchJira[A-Za-z]+|getAccessible[A-Za-z]+)'" src | sort | uniq -c`.
 - No `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `eval` or `innerHTML` in `src/`.
 - Per-user config path `data/users/<id>/config`; contains no identity.
 
@@ -31,3 +31,11 @@ Manual: all fixtures and demo data re-read; people are `Alice/Bob/Carol/Me Examp
 ## Verification status
 
 See the report accompanying this commit. Not verified: any use from an account outside the publishing organization, the install button in a real desktop app, and a real colleague run of the copy (see distribution-verification.md).
+
+## Rebuild on the redesigned UI
+
+Source: redesign branch HEAD `bd4c569`. Method: per-file three-way merge (base = the original source the first candidate was cut from, ours = this repo, theirs = redesign). Conflicts: `package.json`, `config.js`, `storage.js`, `core.test.js`, `main.js`, template. `main.js` and the template were taken from the redesign; the OSS behaviours were re-checked there (see below). 95 tests pass. A case-insensitive scan caught former status names in the redesign's new tests; they were replaced with synthetic ones, and the scan script is now case-insensitive.
+
+Re-checked in the browser against the demo runtime: wording fields apply to the generated report; the channel select and report text lock while a post is armed; Cancel posts nothing; Confirm posts exactly once.
+
+Not carried over (the redesign has no UI for them): project keys and Jira site id fields. Known: three Preferences inputs changed in the same tick can lose an update (a scripted edge; one-by-one edits save correctly).

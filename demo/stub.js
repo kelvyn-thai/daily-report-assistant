@@ -15,10 +15,11 @@
     slack_list_user_channels: () => ({ result: '### #team-daily\n- **ID:** C0TESTCHAN1\n\n### #project-alpha\n- **ID:** C0TESTCHAN2\n' }),
     slack_send_message: () => ({ ok: true }),
   };
+  window.__calls = [];
   const mcp = {
     listTools: async () => ({ servers: [{ server: 'Jira', tools: [{ name: 'searchJiraIssuesUsingJql' }] }, { server: 'Slack', tools: [{ name: 'slack_read_channel' }] }] }),
     describeTool: async () => ({ description: 'user_id is U0000000M1.' }),
-    callTool: async (_s, tool, input) => ({ payload: await tools[tool](input || {}) }),
+    callTool: async (_s, tool, input) => (window.__calls.push(tool), { payload: await tools[tool](input || {}) }),
   };
   const db = { doc: (p) => ({ get: async () => ({ exists: docs.has(p), data: () => docs.get(p) }), set: async (v) => docs.set(p, v), delete: async () => docs.delete(p) }) };
   window.claude = { use: async (n) => ({ mcp, db, user: { id: async () => 'demo-user' } })[n] };

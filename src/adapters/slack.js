@@ -27,8 +27,8 @@ export function slackAdapter({ call, describe, server }) {
       }
       return { ...profile, userId };
     },
-    readChannelSince: async (channelId, oldestEpoch) => ({
-      ...parseChannelMessages(await readAll('slack_read_channel', { channel_id: channelId, oldest: String(oldestEpoch), limit: 100 })),
+    readChannelSince: async (channelId, oldestEpoch, latestEpoch) => ({
+      ...parseChannelMessages(await readAll('slack_read_channel', { channel_id: channelId, oldest: String(oldestEpoch), ...(latestEpoch ? { latest: String(latestEpoch) } : {}), limit: 100 })),
       complete: true,
     }),
     readThread: async (channelId, ts) => ({

@@ -1,240 +1,54 @@
 import { defaultConfig, validateConfig } from '../config.js';
 import { dateInTimezone } from '../dates.js';
-import { composeMessage, linesFromText } from '../report.js';
 import { checkDuplicate, generateReport, submitReport } from '../workflow.js';
+import { buildSetupPrompt, scheduleState } from '../schedule.js';
 import { connectorCaller, discoverServers } from '../adapters/mcp.js';
 import { jiraAdapter } from '../adapters/jira.js';
 import { slackAdapter } from '../adapters/slack.js';
-import { configStore } from '../adapters/storage.js';
+import { configStore, optionsStore } from '../adapters/storage.js';
+import { cacheKeyOf, isFresh } from '../jira-options.js';
+import { applyStatic, getLang, setLang, t } from './i18n.js';
+import { applyTheme } from './theme.js';
+import { chips, initSettings, seg } from './settings-view.js';
 
 const $ = (id) => document.getElementById(id);
-const say = (m) => {
-  $('status').textContent = m;
-  $('status').classList.toggle('busy', /…$/.test(m));
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const state = {
+  cfg: defaultConfig(browserZone()), channels: [], store: null, deps: null,
+  reportDate: null, generatedText: '', generatedFor: null, nothing: false, evidence: [], options: { issueTypes: [], statuses: [], source: null, status: 'idle', error: null }, optionsStore: null, optionsSeq: 0, unknownValues: {},
+  pendingSave: 0, caller: null, servers: null, conn: { jira: 'unknown', slack: 'unknown' }, jiraUrl: null, verdict: null, checking: false, checkSeq: 0, busy: false, armed: false, frozen: null, promptShown: false, refreshWarned: false,
 };
 
-const ERROR_TEXT = {
-  server_not_connected: 'is not connected. Add it in Claude settings under Connectors, then reload.',
-  needs_reauth: 'needs you to reconnect it in Claude settings under Connectors.',
-  selection_required: 'has several connectors with the same name. Choose one when Claude asks.',
-  approval_required: 'needs your approval. Click the button again and allow the request.',
-  not_in_manifest: 'was not allowed for this app. Reload and allow it when asked.',
-  blocked_by_policy: 'is not available to you here.',
-  server_unavailable: 'did not answer. Try again in a moment.',
+const todayYmd = () => dateInTimezone(new Date(), state.cfg.schedule.timezone);
+const fmtDate = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString(getLang() === 'vi' ? 'vi-VN' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const channelName = (id) => (id ? `#${state.channels.find((c) => c.id === id)?.name ?? id}`.replace('##', '#') : '');
+const editorText = () => $('report').value;
+const isDirty = () => editorText() !== state.generatedText && (state.generatedText !== '' || editorText().trim() !== '');
+
+const say = (m, cls = '') => {
+  const el = $('status');
+  el.textContent = m;
+  el.className = cls;
 };
-const describeError = (e) => {
-  const known = ERROR_TEXT[e?.code];
-  if (known) return `${e.server ?? 'A connector'} ${known}`;
-  return String(e?.message ?? e).slice(0, 300);
+const sayBusy = (m) => {
+  const el = $('status');
+  const sp = document.createElement('span');
+  sp.className = 'spin';
+  el.replaceChildren(sp, m);
+  el.className = '';
 };
 
-const state = { channels: [], nothing: false, busy: false, frozen: null, cfg: defaultConfig(Intl.DateTimeFormat().resolvedOptions().timeZone), loaded: false, store: null, deps: null, reminderOk: false, armed: false };
+const describeError = (e) => (e?.code && STRINGS_HAS(`e_${e.code}`) ? `${e.server ?? t('e_connector')} ${t(`e_${e.code}`)}` : String(e?.message ?? e).slice(0, 300));
+const STRINGS_HAS = (k) => t(k) !== k;
 
-const csv = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
-
-function channelLabel(id) {
-  if (!id) return 'not chosen';
-  const found = state.channels.find((ch) => ch.id === id);
-  return found ? `#${found.name}` : id;
-}
-
-function paintContext() {
-  const c = state.cfg;
-  $('context').textContent = `Channel: ${channelLabel(c.slack.channelId)} · Thread keyword: ${c.slack.reminderKeyword} · Timezone ${c.schedule.timezone} · Today ${dateInTimezone(new Date(), c.schedule.timezone)}`;
-}
-
-function paintSettings() {
-  const c = state.cfg;
-  $('s-keyword').value = c.slack.reminderKeyword;
-  $('s-types').value = c.jira.issueTypes.join(', ');
-  $('s-excluded').value = c.jira.excludedStatuses.join(', ');
-  $('s-fallback').checked = c.jira.todoFallback.enabled;
-  $('s-greeting').value = c.report.greeting;
-  $('s-cloudid').value = c.jira.cloudId ?? '';
-  $('s-projects').value = c.jira.projects.join(', ');
-  $('s-stream').value = c.jira.todoFallback.streamRegex;
-  $('s-l-yesterday').value = c.report.sections.yesterday;
-  $('s-l-today').value = c.report.sections.today;
-  $('s-l-blocker').value = c.report.sections.blocker;
-  $('s-blocker').value = c.report.blocker;
-  $('l-yesterday').textContent = c.report.sections.yesterday;
-  $('l-today').textContent = c.report.sections.today;
-  $('l-blocker').textContent = c.report.sections.blocker;
-  $('s-timezone').value = c.schedule.timezone;
-  $('channel-selected').textContent = channelLabel(c.slack.channelId);
-  fillChannelSelect();
-  paintContext();
-  $('channel-hint').textContent = '';
-}
-
-function showTab(name) {
-  $('report').hidden = name !== 'report';
-  $('settings').hidden = name !== 'settings';
-  $('tab-report').setAttribute('aria-selected', String(name === 'report'));
-  $('tab-settings').setAttribute('aria-selected', String(name === 'settings'));
-}
-
-function enableReport() {
-  const ready = Boolean(state.cfg.slack.channelId);
-  $('gen').disabled = !ready;
-  $('check').disabled = !ready;
-}
-
-const currentLines = () => ({
-  yesterday: linesFromText($('yesterday').value, state.cfg),
-  today: linesFromText($('today').value, state.cfg),
-  blocker: linesFromText($('blocker').value, state.cfg),
-});
-const currentMessage = () => state.frozen ?? composeMessage(currentLines(), state.cfg);
-const lockEditing = (on) => ['yesterday', 'today', 'blocker', 'gen', 'check', 'save', 'reset', 'channel-select', 'channel-q'].forEach((id) => { $(id).disabled = on || (id === 'gen' || id === 'check' ? !state.cfg.slack.channelId : false); });
-function updatePreview() {
-  state.frozen = null;
-  $('preview').value = currentMessage();
-  state.reminderOk = false;
-  state.armed = false;
-  $('submit').disabled = true;
-  $('submit').textContent = 'Submit to thread';
-}
-
-const DUPLICATE_TEXT = {
-  SKIP: 'You already replied in today\'s thread. Nothing will be posted.',
-  NO_REMINDER: 'Today\'s reminder message was not found in the channel. Check the channel and keyword in Settings. Not posting.',
-  UNVERIFIED: 'Could not prove you have not replied yet, so nothing will be posted.',
+const verdictText = (v) => {
+  const vars = { channel: channelName(state.cfg.slack.channelId), date: fmtDate(state.reportDate), keyword: state.cfg.slack.reminderKeyword };
+  const reason = STRINGS_HAS(`r_${v.reason}`) ? ` ${t(`r_${v.reason}`)}` : '';
+  if (v.decision === 'SKIP') return t('skip', vars);
+  if (v.decision === 'NO_REMINDER') return t('noReminder', vars);
+  return `${t('unverified', vars)}${reason}`.trim();
 };
-const REASON_TEXT = {
-  thread_incomplete: 'The thread was not fully read.',
-  unparsed_message: 'A message in Slack had an unexpected format.',
-  empty_thread: 'The thread came back empty.',
-  no_identity: 'Your Slack identity could not be resolved.',
-  identity_mismatch: 'Slack returned conflicting identity details.',
-  no_parent_message: 'The reminder message was missing from the thread.',
-  reply_count_mismatch: 'Slack returned fewer replies than the thread reports.',
-  ambiguous_reminder: 'More than one bot message matches the reminder keyword. Make the keyword more specific in Settings.',
-  identity_uncorroborated: 'Your email could not be confirmed, so a missing reply cannot be proven.',
-  bot_named_like_me: 'A bot reply carries your name, so it may be your own earlier post.',
-};
-const verdictText = (r) => `${DUPLICATE_TEXT[r.decision] ?? ''}${REASON_TEXT[r.reason] ? ` ${REASON_TEXT[r.reason]}` : ''}`.trim();
-
-async function onGenerate() {
-  if (state.busy || state.armed) return;
-  state.busy = true;
-  $('gen').disabled = true;
-  try {
-    say('Reading Jira…');
-    const out = await generateReport({ jira: state.deps.jira, now: new Date() }, state.cfg);
-    $('yesterday').value = out.report.lines.yesterday.join('\n');
-    $('today').value = out.report.lines.today.join('\n');
-    $('blocker').value = out.report.lines.blocker.join('\n');
-    const body = $('jira').tBodies[0];
-    body.replaceChildren();
-    const shown = out.selection.yesterday.length + out.selection.today.length > 0;
-    $('jira-empty').hidden = shown;
-    $('jira').parentElement.hidden = !shown;
-    if (!shown) $('jira-empty').textContent = `Jira returned no ${state.cfg.jira.issueTypes.join(' or ')} items for yesterday or today. Check the issue types in Settings, or type your own lines below.`;
-    const rows = [...out.selection.yesterday.map((i) => [i, state.cfg.report.sections.yesterday]), ...out.selection.today.map((i) => [i, state.cfg.report.sections.today])];
-    for (const [i, used] of rows) {
-      const tr = body.insertRow();
-      [i.key, i.type, i.status, i.summary, used].forEach((v) => {
-        tr.insertCell().textContent = v;
-      });
-    }
-    updatePreview();
-    state.nothing = out.report.nothingToReport;
-    say(out.report.nothingToReport ? `No ${state.cfg.jira.issueTypes.join(' or ')} activity found for yesterday or today. There is nothing to report.` : `Preview ready: ${out.selection.yesterday.length} done yesterday, ${out.selection.today.length} for today. Edit if needed, then check for a duplicate.`);
-  } catch (e) {
-    say(`Could not read Jira: ${describeError(e)} Nothing was changed.`);
-  } finally {
-    state.busy = false;
-    $('gen').disabled = !state.cfg.slack.channelId;
-  }
-}
-
-async function onCheck() {
-  if (state.busy) return;
-  if (state.nothing) return say('Nothing to report today. Edit the report text if you still want to post.');
-  try {
-    say('Checking today\'s thread…');
-    const r = await checkDuplicate({ slack: state.deps.slack, now: new Date() }, state.cfg);
-    state.reminderOk = r.decision === 'PROCEED';
-    $('submit').disabled = !state.reminderOk;
-    say(state.reminderOk ? 'No reply from you yet. You can submit.' : verdictText(r));
-  } catch (e) {
-    state.reminderOk = false;
-    $('submit').disabled = true;
-    say(`Duplicate check failed: ${describeError(e)} Not posting.`);
-  }
-}
-
-async function onSubmit() {
-  if (state.busy) return;
-  if (!state.reminderOk) return say('Run the duplicate check first.');
-  if (!state.armed) {
-    state.frozen = composeMessage(currentLines(), state.cfg);
-    $('preview').value = state.frozen;
-    state.armed = true;
-    lockEditing(true);
-    $('submit').textContent = 'Confirm: post as me';
-    return say('Click Confirm to post exactly this message to today\'s thread under your name. Edit or Save are locked until you finish.');
-  }
-  state.busy = true;
-  $('submit').disabled = true;
-  const message = state.frozen;
-  try {
-    say('Checking once more, then posting…');
-    const r = await submitReport({ slack: state.deps.slack, now: new Date() }, state.cfg, message);
-    say(r.posted ? 'Posted to the thread. Verify it in Slack.' : verdictText(r));
-  } catch (e) {
-    say(`Post failed: ${describeError(e)} Check Slack before trying again.`);
-  } finally {
-    state.busy = false;
-    state.armed = false;
-    state.reminderOk = false;
-    state.frozen = null;
-    $('submit').textContent = 'Submit to thread';
-    $('submit').disabled = true;
-    lockEditing(false);
-  }
-}
-
-function fillChannelSelect() {
-  const sel = $('channel-select');
-  const q = $('channel-q').value.trim().toLowerCase();
-  const current = state.cfg.slack.channelId;
-  sel.replaceChildren();
-  const head = document.createElement('option');
-  head.value = '';
-  head.textContent = state.channels.length ? 'Choose a channel…' : 'No channels found';
-  sel.appendChild(head);
-  for (const ch of state.channels.filter((c) => c.id === current || c.name.toLowerCase().includes(q))) {
-    const o = document.createElement('option');
-    o.value = ch.id;
-    o.textContent = `#${ch.name}`;
-    sel.appendChild(o);
-  }
-  sel.value = current ?? '';
-}
-
-async function loadChannels() {
-  try {
-    state.channels = await state.deps.slack.listMyChannels();
-  } catch (e) {
-    state.channels = [];
-    say(`Could not list your Slack channels: ${describeError(e)}`);
-  }
-  fillChannelSelect();
-  $('channel-selected').textContent = channelLabel(state.cfg.slack.channelId);
-  paintContext();
-}
-
-function onChannelPick() {
-  const id = $('channel-select').value;
-  if (!id || state.armed) return;
-  state.cfg.slack.channelId = id;
-  $('channel-selected').textContent = channelLabel(id);
-  $('channel-hint').textContent = '(not saved yet: you can use it now, click Save settings to keep it)';
-  enableReport();
-  paintContext();
-}
 
 let pending = Promise.resolve();
 const serial = (fn) => {
@@ -242,110 +56,509 @@ const serial = (fn) => {
   return pending;
 };
 
-async function onSave() {
-  if (state.busy || state.armed) return say('Finish or cancel the pending submission first.');
-  const next = structuredClone(state.cfg);
-  next.slack.reminderKeyword = $('s-keyword').value.trim();
-  next.jira.issueTypes = csv($('s-types').value);
-  next.jira.excludedStatuses = csv($('s-excluded').value);
-  next.jira.todoFallback.enabled = $('s-fallback').checked;
-  next.report.greeting = $('s-greeting').value.trim();
-  next.jira.cloudId = $('s-cloudid').value.trim() || null;
-  next.jira.projects = csv($('s-projects').value);
-  next.jira.todoFallback.streamRegex = $('s-stream').value.trim();
-  next.report.sections = { yesterday: $('s-l-yesterday').value.trim(), today: $('s-l-today').value.trim(), blocker: $('s-l-blocker').value.trim() };
-  next.report.blocker = $('s-blocker').value.trim() || 'None';
-  next.schedule.timezone = $('s-timezone').value.trim();
-  const { ok, errors } = validateConfig(next);
-  if (!ok) return say(`Settings not saved:\n${errors.join('\n')}`);
+const checkKey = (c) => JSON.stringify([c.slack.channelId, c.slack.reminderKeyword, c.schedule.timezone]);
+const promptKey = (c) => JSON.stringify([c.slack, c.jira, { ...c.schedule, setupConfirmedAt: null }, c.report]);
+
+async function saveConfig(mutate, { keepConfirm = false } = {}) {
+  if (state.busy || state.armed) return { ok: false, error: t('pendingBlock') };
+  if (!state.store) return { ok: false, error: t('needRuntime') };
+  const probe = structuredClone(state.cfg);
+  mutate(probe);
+  const affectsCheck = checkKey(probe) !== checkKey(state.cfg);
+  state.pendingSave++;
+  if (affectsCheck) {
+    state.checkSeq++;
+    state.verdict = null;
+    state.checking = false;
+  }
+  paintControls();
+  let result;
   try {
-    await serial(() => state.store.save(next));
-    state.cfg = next;
-    state.deps.jira = jiraAdapter({ call: state.deps.callRef, server: state.deps.jiraServer, cloudId: next.jira.cloudId });
-    updatePreview();
-    paintSettings();
-    enableReport();
-    say('Settings saved.');
+    result = await serial(async () => {
+      const next = structuredClone(state.cfg);
+      mutate(next);
+      if (!keepConfirm && promptKey(next) !== promptKey(state.cfg)) {
+        next.schedule.setupConfirmedAt = null;
+        state.promptShown = false;
+      }
+      const { ok, errors } = validateConfig(next);
+      if (!ok) return { ok: false, error: errors.join('; ') };
+      await state.store.save(next);
+      state.cfg = next;
+      return { ok: true };
+    });
   } catch (e) {
-    say(`Could not save settings: ${describeError(e)}`);
+    result = { ok: false, error: describeError(e) };
+  }
+  state.pendingSave--;
+  if (affectsCheck && state.pendingSave === 0) runCheck();
+  else paintControls();
+  return result;
+}
+
+function button(label, cls, onclick, id) {
+  const b = document.createElement('button');
+  b.className = `btn ${cls}`.trim();
+  b.textContent = label;
+  b.onclick = onclick;
+  if (id) b.id = id;
+  return b;
+}
+
+function paintTarget() {
+  const el = $('target');
+  const c = state.cfg;
+  const v = state.verdict;
+  const past = state.reportDate < todayYmd();
+  const vars = { channel: channelName(c.slack.channelId), date: fmtDate(state.reportDate), time: v?.reminderAt?.slice(11, 16) ?? '' };
+  let cls = '';
+  let text = '';
+  if (!c.slack.channelId) text = t('noChannel');
+  else if (state.checking) text = t('checking');
+  else if (v?.error) { cls = 'bad'; text = t('checkFailed', { err: v.error }); }
+  else if (v?.decision === 'PROCEED') { cls = past ? 'past' : 'ok'; text = t(past ? 'threadOkPast' : 'threadOk', vars); }
+  else if (v) { cls = 'bad'; text = verdictText(v); }
+  el.className = `target ${cls}`;
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  const msg = document.createElement('span');
+  msg.textContent = text;
+  const nodes = [dot, msg];
+  if (state.checking) { dot.className = 'spin'; dot.style.background = 'none'; dot.style.width = dot.style.height = '12px'; }
+  if (c.slack.channelId && !state.checking) {
+    const again = button(t('checkAgain'), 'quiet sp', runCheck);
+    again.disabled = state.busy || state.armed;
+    nodes.push(again);
+  }
+  el.replaceChildren(...nodes);
+}
+
+const canSubmit = () => state.pendingSave === 0 && Boolean(state.cfg.slack.channelId) && state.verdict?.decision === 'PROCEED' && editorText().trim() !== '' && !(state.nothing && editorText() === state.generatedText) && !state.busy;
+
+function renderAct() {
+  const act = $('act');
+  if (!state.armed) {
+    const b = button(t('submit'), 'primary', arm, 'submit');
+    b.disabled = !canSubmit();
+    act.replaceChildren(b);
+    return;
+  }
+  const f = state.frozen;
+  const row = document.createElement('div');
+  row.className = 'confirm';
+  const q = document.createElement('span');
+  q.textContent = t('confirmAsk', { date: fmtDate(f.reportDate), channel: channelName(f.channelId) }) + (f.reportDate < todayYmd() ? t('pastTag') : '');
+  row.append(q, button(t('cancel'), '', cancelArm, 'cancel-post'), button(t('confirmPost'), 'primary', confirmPost, 'confirm-post'));
+  act.replaceChildren(row);
+}
+
+function paintConn() {
+  $('conn').replaceChildren(...['jira', 'slack'].map((k) => {
+    const bad = state.conn[k] === 'bad';
+    const el = document.createElement('span');
+    el.className = state.conn[k] === 'unknown' ? '' : state.conn[k];
+    el.append(document.createElement('i'), `${k === 'jira' ? 'Jira' : 'Slack'}${bad ? ` ${t('connBad')}` : ''}`);
+    return el;
+  }));
+}
+
+function paintEditor() {
+  const empty = state.nothing && state.generatedFor && editorText() === state.generatedText;
+  $('empty').hidden = !empty;
+  if (empty) $('empty').textContent = t('emptyBanner', { date: fmtDate(state.generatedFor), types: state.cfg.jira.issueTypes.join(', ') || t('typesAny') });
+  const edited = state.generatedText !== '' && editorText() !== state.generatedText;
+  $('edited').hidden = !edited;
+  $('discard').hidden = !edited || state.armed;
+  $('copy').disabled = editorText() === '';
+}
+
+function paintEvidence() {
+  const body = $('jira').tBodies[0];
+  body.replaceChildren();
+  for (const r of state.evidence) {
+    const tr = body.insertRow();
+    const keyCell = tr.insertCell();
+    if (state.jiraUrl) {
+      const a = document.createElement('a');
+      a.href = `${state.jiraUrl}/browse/${encodeURIComponent(r.key)}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = r.key;
+      a.title = t('openTicket', { key: r.key });
+      keyCell.append(a);
+    } else keyCell.textContent = r.key;
+    [r.status, r.summary, t(r.used === 'yesterday' ? 'usedYesterday' : 'usedToday')].forEach((v) => { tr.insertCell().textContent = v; });
+  }
+  $('ev-sum').textContent = state.generatedFor ? t('evidenceN', { n: state.evidence.length }) : t('evidence');
+}
+
+function paintControls() {
+  const frozen = state.busy || state.armed || state.pendingSave > 0;
+  $('gen').disabled = frozen || !state.cfg.slack.channelId || !state.deps;
+  $('channel').disabled = frozen;
+  $('date').disabled = frozen;
+  $('report').readOnly = frozen;
+  $('date').max = todayYmd();
+  $('date').value = state.reportDate;
+  paintConn();
+  paintTarget();
+  paintEditor();
+  renderAct();
+}
+
+function fillChannelSelect() {
+  const sel = $('channel');
+  const current = state.cfg.slack.channelId;
+  const opts = [Object.assign(document.createElement('option'), { value: '', textContent: state.channels.length ? t('channelPick') : t('channelNone') })];
+  const list = state.channels.some((c) => c.id === current) || !current ? state.channels : [...state.channels, { id: current, name: current }];
+  for (const ch of list) opts.push(Object.assign(document.createElement('option'), { value: ch.id, textContent: `#${ch.name}` }));
+  sel.replaceChildren(...opts);
+  sel.value = current ?? '';
+}
+
+async function runCheck() {
+  const seq = ++state.checkSeq;
+  state.verdict = null;
+  if (!state.deps || !state.cfg.slack.channelId) {
+    state.checking = false;
+    return paintControls();
+  }
+  state.checking = true;
+  paintControls();
+  try {
+    const r = await checkDuplicate({ slack: state.deps.slack, now: new Date(), reportDate: state.reportDate }, state.cfg);
+    if (seq !== state.checkSeq) return;
+    state.verdict = r;
+    state.conn.slack = 'ok';
+  } catch (e) {
+    if (seq !== state.checkSeq) return;
+    state.verdict = { error: describeError(e) };
+    state.conn.slack = 'bad';
+  }
+  state.checking = false;
+  paintControls();
+}
+
+async function doGenerate() {
+  const forDate = state.reportDate;
+  state.busy = true;
+  paintControls();
+  sayBusy(t('readingJira'));
+  try {
+    const out = await generateReport({ jira: state.deps.jira, now: new Date(), reportDate: forDate }, state.cfg);
+    $('report').value = out.report.text;
+    state.generatedText = out.report.text;
+    state.generatedFor = forDate;
+    state.nothing = out.report.nothingToReport;
+    state.evidence = [...out.selection.yesterday.map((i) => ({ ...i, used: 'yesterday' })), ...out.selection.today.map((i) => ({ ...i, used: 'today' }))];
+    state.unknownValues = {};
+    state.conn.jira = 'ok';
+    try {
+      state.jiraUrl = await state.deps.jira.siteUrl();
+    } catch {
+      state.jiraUrl = null;
+    }
+    settings.paint();
+    paintEvidence();
+    const past = forDate < todayYmd();
+    if (state.nothing) say('');
+    else say(past ? t('generatedPast', { date: fmtDate(forDate) }) : t('generated', { done: out.selection.yesterday.length, todo: out.selection.today.length }));
+  } catch (e) {
+    state.unknownValues = Object.fromEntries(['issuetype', 'status'].map((f) => [f, (e?.values ?? []).filter((v) => v.field === f).map((v) => v.value)]));
+    settings.paint();
+    state.conn.jira = 'bad';
+    say(t('jiraFail', { err: describeError(e) }), 'err');
+  } finally {
+    state.busy = false;
+    paintControls();
   }
 }
 
-async function onReset() {
-  if (state.busy || state.armed) return say('Finish or cancel the pending submission first.');
+function onGenerate() {
+  if (state.busy || state.armed) return;
+  if (isDirty()) {
+    $('ask-text').textContent = t('askReplace');
+    $('ask').hidden = false;
+    return;
+  }
+  doGenerate();
+}
+
+function arm() {
+  if (!canSubmit()) return;
+  const text = editorText();
+  state.frozen = { text, channelId: state.cfg.slack.channelId, reportDate: state.reportDate };
+  state.armed = true;
+  paintControls();
+  say('');
+}
+
+function cancelArm() {
+  state.armed = false;
+  state.frozen = null;
+  paintControls();
+}
+
+async function confirmPost() {
+  if (state.busy) return;
+  const f = state.frozen;
+  state.busy = true;
+  $('confirm-post').disabled = true;
+  sayBusy(t('posting'));
   try {
-    await serial(() => state.store.reset());
-    state.cfg = defaultConfig(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    updatePreview();
-    paintSettings();
-    enableReport();
-    say('Your settings were deleted.');
+    const cfg = { ...state.cfg, slack: { ...state.cfg.slack, channelId: f.channelId } };
+    const r = await submitReport({ slack: state.deps.slack, now: new Date(), reportDate: f.reportDate }, cfg, f.text);
+    if (r.posted) say(t('posted', { date: fmtDate(f.reportDate) }), 'okk');
+    else say(t('postBlocked', { why: verdictText(r) }), 'err');
   } catch (e) {
-    say(`Could not reset settings: ${describeError(e)}`);
+    say(t('postFailed', { err: describeError(e) }), 'err');
+  } finally {
+    state.busy = false;
+    state.armed = false;
+    state.frozen = null;
+    runCheck();
   }
 }
+
+async function onCopy() {
+  try {
+    await navigator.clipboard.writeText(editorText());
+    say(t('copied'), 'okk');
+  } catch {
+    $('report').select();
+    say(t('copyBlocked'), 'err');
+  }
+}
+
+function onDateChange() {
+  const v = $('date').value;
+  if (!v || v > todayYmd()) {
+    $('date').value = state.reportDate;
+    return;
+  }
+  state.reportDate = v;
+  if (state.generatedFor && state.generatedFor !== v) say(t('dateChanged'));
+  runCheck();
+}
+
+async function onChannelPick() {
+  const id = $('channel').value;
+  if (!id) return;
+  const r = await saveConfig((c) => { c.slack.channelId = id; });
+  if (!r.ok) say(t('saveFailed', { err: r.error }), 'err');
+  fillChannelSelect();
+}
+
+function paintSched() {
+  const c = state.cfg;
+  const s = c.schedule;
+  const st = scheduleState(c);
+  $('s-on').setAttribute('aria-checked', String(s.enabled));
+  $('s-body').hidden = !s.enabled;
+  $('sched-sum').textContent = t({ off: 'schedOff', not_set_up: 'schedNotSet', confirmed: 'schedConfirmed' }[st]);
+  $('s-time').value = s.time;
+  $('s-tz').textContent = s.timezone;
+  const names = t('days').split(',');
+  chips($('days'), names, s.workingDays.map((d) => names[d]), (n) => sched((x) => {
+    const d = names.indexOf(n);
+    x.workingDays = x.workingDays.includes(d) ? x.workingDays.filter((y) => y !== d) : [...x.workingDays, d].sort();
+  }));
+  seg($('mode'), s.submit, (v) => sched((x) => { x.submit = v; }));
+  const box = $('s-status');
+  box.className = `target ${st === 'confirmed' ? 'ok' : ''}`;
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  const msg = document.createElement('span');
+  msg.textContent = st === 'confirmed' ? t('schedStatusConfirmed') : t('schedStatusNot', { copied: state.promptShown ? t('schedPromptCopied') : '' });
+  box.replaceChildren(dot, msg);
+  $('s-confirm').disabled = !state.promptShown && st !== 'confirmed';
+}
+
+async function sched(mutate, { keepConfirm = false } = {}) {
+  const wasOn = state.cfg.schedule.enabled;
+  const r = await saveConfig((c) => mutate(c.schedule), { keepConfirm });
+  $('s-err').textContent = r.ok ? '' : t('saveFailed', { err: r.error });
+  if (r.ok && wasOn && !state.cfg.schedule.enabled) say(t('schedDeleteHint'));
+  paintSched();
+}
+
+async function copyPrompt() {
+  const text = buildSetupPrompt(state.cfg, window.APP_VERSION);
+  try {
+    await navigator.clipboard.writeText(text);
+    say(t('schedPromptOk'), 'okk');
+  } catch {
+    let box = $('s-prompt');
+    if (!box) {
+      box = Object.assign(document.createElement('textarea'), { id: 's-prompt', readOnly: true, rows: 8 });
+      box.style.cssText = 'width:100%;margin-top:8px;font:12px ui-monospace,monospace';
+      $('s-err').before(box);
+    }
+    box.value = text;
+    box.select();
+    say(t('copyBlocked'), 'err');
+  }
+  state.promptShown = true;
+  paintSched();
+}
+
+function showTab(name) {
+  $('report-page').hidden = name !== 'report';
+  $('settings-page').hidden = name !== 'settings';
+  $('tab-report').setAttribute('aria-selected', String(name === 'report'));
+  $('tab-settings').setAttribute('aria-selected', String(name === 'settings'));
+}
+
+function repaintAll() {
+  applyStatic();
+  fillChannelSelect();
+  paintControls();
+  paintEvidence();
+  paintSched();
+  settings.paint();
+}
+
+const settings = initSettings({
+  $, state, saveConfig, say, loadOptions,
+  onTheme: () => applyTheme(state.cfg.prefs.theme),
+  onLanguage: () => { setLang(state.cfg.prefs.language); repaintAll(); },
+  onTimezone: () => {
+    if (state.reportDate > todayYmd()) {
+      state.reportDate = todayYmd();
+      runCheck();
+    }
+    repaintAll();
+  },
+  onReset: async () => {
+    if (state.busy || state.armed) return t('pendingBlock');
+    try {
+      await serial(() => state.store.reset());
+    } catch (e) {
+      return t('saveFailed', { err: describeError(e) });
+    }
+    state.cfg = defaultConfig(browserZone());
+    state.promptShown = false;
+    state.deps = buildDeps();
+    setLang(state.cfg.prefs.language);
+    applyTheme(state.cfg.prefs.theme);
+    state.reportDate = todayYmd();
+    repaintAll();
+    runCheck();
+    return t('resetDone');
+  },
+});
+
+async function loadOptions({ force = false, full = false } = {}) {
+  if (!state.deps || state.options.status === 'loading') return;
+  const seq = ++state.optionsSeq;
+  let key;
+  const apply = (entry) => { state.options = { issueTypes: entry.issueTypes, statuses: entry.statuses, source: entry.source, status: 'ready', error: null }; };
+  state.options = { ...state.options, status: 'loading' };
+  settings.paint();
+  try {
+    key = cacheKeyOf(state.cfg, await state.deps.jira.siteId());
+    const cached = force ? null : await state.optionsStore?.load().catch(() => null);
+    if (cached?.key === key && isFresh(cached, Date.now())) apply(cached);
+    else {
+      const got = full ? await state.deps.jira.optionsFromSite(state.cfg.jira.projects) : await state.deps.jira.optionsFromRecentIssues();
+      const entry = { key, source: full ? 'site' : 'issues', fetchedAt: Date.now(), ...got };
+      await state.optionsStore?.save(entry).catch(() => {});
+      if (seq === state.optionsSeq) apply(entry);
+    }
+  } catch (e) {
+    if (seq === state.optionsSeq) state.options = { ...state.options, status: 'unavailable', error: describeError(e) };
+  }
+  settings.paint();
+}
+
+const buildDeps = () => ({
+  jira: jiraAdapter({ call: state.caller.call, server: state.servers.jira, cloudId: state.cfg.jira.cloudId }),
+  slack: slackAdapter({ call: state.caller.call, describe: state.caller.describe, server: state.servers.slack }),
+});
 
 async function boot() {
+  applyStatic();
+  applyTheme(state.cfg.prefs.theme);
+  state.reportDate = todayYmd();
   $('reload').onclick = () => {
-    if (state.busy) return say('Wait for the current step to finish, then refresh.');
+    if (state.busy || state.armed) return say(t('busyRefresh'));
+    if (isDirty() && !state.refreshWarned) {
+      state.refreshWarned = true;
+      return say(t('refreshDirty'));
+    }
     location.reload();
   };
   $('tab-report').onclick = () => showTab('report');
   $('tab-settings').onclick = () => showTab('settings');
   $('gen').onclick = onGenerate;
-  $('check').onclick = onCheck;
-  $('submit').onclick = onSubmit;
-  $('channel-select').onchange = onChannelPick;
-  $('channel-q').addEventListener('input', fillChannelSelect);
-  $('save').onclick = onSave;
-  $('reset').onclick = onReset;
-  ['yesterday', 'today', 'blocker'].forEach((id) => $(id).addEventListener('input', () => {
-    state.nothing = false;
-    updatePreview();
-  }));
+  $('copy').onclick = onCopy;
+  $('discard').onclick = () => { $('report').value = state.generatedText; paintControls(); say(t('discarded')); };
+  $('ask-keep').onclick = () => { $('ask').hidden = true; };
+  $('ask-replace').onclick = () => { $('ask').hidden = true; doGenerate(); };
+  $('channel').onchange = onChannelPick;
+  $('date').onchange = onDateChange;
+  addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
+  $('report').addEventListener('input', () => { state.refreshWarned = false; $('ask').hidden = true; paintEditor(); renderAct(); });
+  $('s-on').onclick = () => sched((x) => { x.enabled = !x.enabled; });
+  $('s-time').onchange = () => $('s-time').value && sched((x) => { x.time = $('s-time').value; });
+  $('s-copy').onclick = copyPrompt;
+  $('s-confirm').onclick = () => sched((x) => { x.setupConfirmedAt = new Date().toISOString(); }, { keepConfirm: true });
+  repaintAll();
+  say(t('loading'));
 
   const claude = window.claude;
   const [mcp, db, user] = await Promise.all([claude?.use?.('mcp'), claude?.use?.('db'), claude?.use?.('user')]);
-  if (!mcp || !db || !user) return say('This app needs connectors, storage and your identity, which are not available in this view. Open it from its Claude link while signed in.');
+  if (!mcp || !db || !user) return say(t('needRuntime'));
 
   const caller = connectorCaller(mcp);
   let servers;
   try {
     servers = discoverServers(await caller.list());
   } catch (e) {
-    return say(`Could not list your connectors: ${describeError(e)}`);
+    return say(t('connectorsList', { err: describeError(e) }));
   }
   const missing = [!servers.jira && 'Jira', !servers.slack && 'Slack'].filter(Boolean);
-  if (missing.length) return say(`Connect ${missing.join(' and ')} in Claude settings under Connectors, then reload this page.`);
-
-  state.store = configStore({ db, userId: await user.id() });
-  const loaded = await state.store.load();
-  if (loaded.tooNew) return say('Your saved settings come from a newer version of this app. Reload after the owner updates the shared version. Nothing was changed.');
-  state.cfg = loaded.config ?? defaultConfig(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  state.loaded = Boolean(loaded.config);
-  const notice = loaded.invalid ? `Your saved settings were invalid and are ignored until you save again (${loaded.invalid[0]}). ` : '';
-  state.deps = {
-    callRef: caller.call,
-    jiraServer: servers.jira,
-    jira: jiraAdapter({ call: caller.call, server: servers.jira, cloudId: state.cfg.jira.cloudId }),
-    slack: slackAdapter({ call: caller.call, describe: caller.describe, server: servers.slack }),
-  };
-  paintSettings();
-  enableReport();
-  await loadChannels();
-  if (!state.cfg.slack.channelId) {
-    showTab('settings');
-    return say(`${notice}Welcome. Choose your Slack channel and save, then generate your first report.`);
+  if (!servers.jira) state.conn.jira = 'bad';
+  if (!servers.slack) state.conn.slack = 'bad';
+  if (missing.length) {
+    paintConn();
+    return say(t('connect', { what: missing.join(' / ') }));
   }
-  say(`${notice}Ready. Nothing is posted until you check for a duplicate, submit and confirm.`);
+
+  const userId = await user.id();
+  state.store = configStore({ db, userId });
+  state.optionsStore = optionsStore({ db, userId });
+  const loaded = await state.store.load();
+  if (loaded.tooNew) return say(t('tooNew'));
+  if (loaded.config) state.cfg = loaded.config;
+  const invalidNote = loaded.invalid ? t('invalidSaved', { err: loaded.invalid.slice(0, 3).join('; ') }) : null;
+  setLang(state.cfg.prefs.language);
+  applyTheme(state.cfg.prefs.theme);
+  state.reportDate = todayYmd();
+  state.caller = caller;
+  state.servers = servers;
+  state.deps = buildDeps();
+  repaintAll();
+  try {
+    state.channels = await state.deps.slack.listMyChannels();
+    state.conn.slack = 'ok';
+  } catch (e) {
+    state.channels = [];
+    state.conn.slack = 'bad';
+    say(t('channelsFail', { err: describeError(e) }), 'err');
+  }
+  repaintAll();
+  if (invalidNote) return say(invalidNote, 'err');
+  if (!state.cfg.slack.channelId) return say(t('welcome'));
+  say(t('ready'));
+  runCheck();
 }
 
 async function offerInstall() {
   try {
     const desktop = await window.claude?.use?.('desktop');
     if (!desktop?.install || desktop.fs) return;
-    const state = await desktop.install.state();
-    if (state !== 'available') return;
+    if ((await desktop.install.state()) !== 'available') return;
     $('install-row').hidden = false;
     $('install').onclick = () => desktop.install.request();
   } catch {
@@ -354,4 +567,4 @@ async function offerInstall() {
 }
 
 offerInstall();
-boot().catch((e) => say(`Startup failed: ${describeError(e)}`));
+boot().catch((e) => say(t('startupFail', { err: describeError(e) })));

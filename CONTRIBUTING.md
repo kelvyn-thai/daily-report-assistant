@@ -17,7 +17,7 @@ npm run demo     # http://127.0.0.1:4173/ with synthetic data
 - **Safety first.** The app must never post without the explicit confirm click and a fresh duplicate check. Anything incomplete or unparsed must end in `UNVERIFIED`, not `PROCEED`.
 - **Only `slack_send_message` may write** to an external service. New connector tools need a reason in the pull request and an update to the declaration in `docs/publish-your-own-copy.md`.
 - **No new runtime dependencies** and no build tooling beyond `scripts/build.mjs`.
-- **Config changes are additive** inside `version: 1`; older saved settings must still load.
+- **Config changes are additive** inside `version: 2`; older saved settings must still load.
 - Core logic lives in `src/*.js` (pure, tested); `src/adapters/` talks to connectors; `src/app/` is the page. Put new logic in the core with a test.
 - Connector response formats are parsed from fixtures in `tests/fixtures`. If a connector changes its format, add a new synthetic fixture and a failing test first.
 
