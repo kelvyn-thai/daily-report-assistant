@@ -25,7 +25,12 @@ export function configStore({ db, userId }) {
       }
       await doc().set(config);
     },
-    reset: () => doc().delete(),
+    reset: async () => {
+      backup = null;
+      await doc().delete();
+      await db.doc(`data/users/${userId}/config-v1-backup`).delete();
+      await db.doc(`data/users/${userId}/jira-options`).delete();
+    },
     defaults: defaultConfig,
   };
 }

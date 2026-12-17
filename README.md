@@ -23,10 +23,10 @@ You need a Claude account with the **Jira (Atlassian)** and **Slack** connectors
 
 1. Open the app link from the person who published it for your organization, or [publish your own copy in about five minutes](docs/publish-your-own-copy.md).
 2. Optional: click **Install as an app** (shown only in the Claude desktop app).
-3. First run: pick your Slack channel in **Settings**, then Save.
-4. **Generate from Jira**, edit the text, **Check duplicate**, **Submit to thread**, **Confirm**.
+3. First run: pick your Slack channel on the Daily report tab (settings save automatically).
+4. **Generate from Jira**, edit the text, then **Submit to thread** and **Confirm post**. The page checks the thread for a duplicate by itself and again right before posting.
 
-Nothing is posted until you confirm, and the duplicate check runs again right before posting. Full walkthrough: [docs/install-and-usage.md](docs/install-and-usage.md).
+Nothing is posted until you confirm. Full walkthrough: [docs/install-and-usage.md](docs/install-and-usage.md).
 
 ### Who can open it?
 

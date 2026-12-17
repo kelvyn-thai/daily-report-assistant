@@ -6,7 +6,7 @@ All code runs in the viewer's browser or Claude desktop window. There is no serv
 
 ## What is stored
 
-One small document per user at `data/users/<id>/config` (the `db` capability, private path): channel id, keyword, Jira preferences, wording. It contains no identity, email, token or report text. **Reset my settings** deletes it. Report text exists only in the page while open and in the Slack message you post.
+Up to three small documents per user under `data/users/<id>/` (the `db` capability, private path): `config` (channel id, keyword, Jira preferences, wording), a one-time `config-v1-backup` written when an old version-1 config is migrated, and `jira-options` (a cache of status and issue-type names from your Jira for the pickers). None contains identity, email, tokens or report text. **Reset preferences** deletes all three. Report text exists only in the page while open and in the Slack message you post.
 
 ## Who can see what
 
@@ -23,6 +23,10 @@ Besides your own settings document in Claude's per-user storage (save and reset)
 Cannot find the reminder, cannot read the whole thread, cannot identify you, ambiguous reminder, unparsed message: nothing is posted.
 
 ## Known limits
+
+- Jira searches read the first 100 results and do not page; a day with more than 100 matching items would give an incomplete report.
+- Mobile touch targets: most controls meet 44px; a few (summaries, multi-select field, evidence links) were measured by the reviewer at 31 to 40px.
+- Automatic posting is an opt-in in the optional scheduling panel; it hands a prompt to the Claude desktop app and is not covered by the page's confirm step. Leave it off to keep every post manual.
 
 - Scheduling is optional and off by default. The page only produces a setup prompt for the Claude desktop app; it never schedules or auto-posts itself.
 - Slack and Jira connector output formats can change; parsers are tested against synthetic fixtures only and fail closed.

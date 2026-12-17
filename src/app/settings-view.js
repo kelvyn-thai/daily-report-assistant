@@ -100,21 +100,22 @@ export function initSettings({ $, state, saveConfig, onTheme, onLanguage, onTime
 
   const paint = () => {
     const c = state.cfg;
+    const put = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
     $('p-lang').value = c.prefs.language;
     seg($('p-theme'), c.prefs.theme, (v) => commit((x) => { x.prefs.theme = v; }, 'p-err', onTheme));
-    $('p-tz').value = c.schedule.timezone;
-    $('p-greeting').value = c.report.greeting;
-    $('p-l-yesterday').value = c.report.sections.yesterday;
-    $('p-l-today').value = c.report.sections.today;
-    $('p-l-blocker').value = c.report.sections.blocker;
-    $('p-blocker').value = c.report.blocker;
+    put('p-tz', c.schedule.timezone);
+    put('p-greeting', c.report.greeting);
+    put('p-l-yesterday', c.report.sections.yesterday);
+    put('p-l-today', c.report.sections.today);
+    put('p-l-blocker', c.report.sections.blocker);
+    put('p-blocker', c.report.blocker);
     fields.forEach((f) => f.render());
     paintOptionsBar();
     paintRule();
     $('a-fb').setAttribute('aria-checked', String(c.jira.todoFallback.enabled));
     $('a-max').value = String(c.jira.todoFallback.maxItems);
-    $('a-keyword').value = c.slack.reminderKeyword;
-    $('a-regex').value = c.jira.todoFallback.streamRegex;
+    put('a-keyword', c.slack.reminderKeyword);
+    put('a-regex', c.jira.todoFallback.streamRegex);
   };
 
   async function commit(mutate, errId, after) {

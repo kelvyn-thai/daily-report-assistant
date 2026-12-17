@@ -326,3 +326,14 @@ test('sprint scope: old v1 and v2 configs without sprints load as current sprint
   const out = await configStore({ db, userId: 's1' }).load();
   assert.deepEqual(out.config.jira.sprints, []);
 });
+
+test('reset deletes every per-user document the app created', async () => {
+  const { docs, db } = memoryDb();
+  const store = configStore({ db, userId: 'u9' });
+  docs.set('data/users/u9/config', legacy());
+  await store.save((await store.load()).config);
+  await optionsStore({ db, userId: 'u9' }).save({ cacheKey: 'k' });
+  assert.equal(docs.size, 3);
+  await store.reset();
+  assert.equal(docs.size, 0);
+});

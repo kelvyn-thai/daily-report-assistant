@@ -38,4 +38,7 @@ Source: redesign branch HEAD `2d6eb5b` (first built from `bd4c569`, then merged 
 
 Re-checked in the browser against the demo runtime: wording fields apply to the generated report; the channel select and report text lock while a post is armed; Cancel posts nothing; Confirm posts exactly once.
 
-Not carried over (the redesign has no UI for them): project keys and Jira site id fields. Known: three Preferences inputs changed in the same tick can lose an update (a scripted edge; one-by-one edits save correctly).
+Not carried over (the redesign has no UI for them): project keys and Jira site id fields. 
+## Independent review of the final candidate (Codex, read-only)
+
+9 findings. Fixed: reset now deletes all three per-user documents (new test); a Preferences field being typed in is no longer overwritten by another field's save (focus guard); docs corrected (stored documents, past-date semantics, README flow, scheduling wording, known limits). Not changed, left for the author: automatic posting is an opt-in in the redesign's scheduling panel (draft-only by default), which the reviewer reads as a break of the manual-confirm rule; Jira searches read the first 100 results without paging; a few mobile controls measured under 44px (CSS owned by the redesign source). No findings on sprint scope and migration, company data, or configurable preferences.

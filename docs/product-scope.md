@@ -20,7 +20,7 @@ Manager dashboards. Team analytics. Surveys and mood tracking. Team-wide reporti
 
 ## Optional, not blocking the first public release
 
-Scheduling (reminders or prepared drafts). The config schema reserves `schedule.*` fields, but the page offers manual submit only today.
+Scheduling. The page does not schedule anything itself: it builds a setup prompt that you run in the Claude desktop app. The default is a prepared draft that you post yourself. Automatic posting is a separate, explicit opt-in in that panel and is off by default.
 
 ## Distribution, stated honestly
 
