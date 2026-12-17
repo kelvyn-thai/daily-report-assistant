@@ -38,7 +38,7 @@ Slack channel · reminder keyword · Jira issue types · project keys · statuse
 
 ## Author and licence
 
-By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev.to/kelvynthai) · [LinkedIn](https://www.linkedin.com/in/kelvyn-thai-822a52171/). Proposed licence: MIT (holder proposed as Kelvyn Thai), not final until the author confirms the right to release (see docs/publishing-checklist.md).
+By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev.to/kelvynthai) · [LinkedIn](https://www.linkedin.com/in/kelvyn-thai-822a52171/). Proposed licence: MIT (holder proposed as Kelvyn Thai), not final until the author gives the final release confirmation (see docs/publishing-checklist.md).
 
 ## Build and test (developers)
 
