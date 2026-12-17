@@ -13,7 +13,9 @@ Because Claude runs connector calls only for viewers inside the publisher's orga
 1. `npm run build` (or unzip the release). Result: `dist/index.html` plus `dist/src/**/*.js`.
 2. In Claude Code, give it this one-time request (the publisher only, not end users):
 
-   > Publish the files in `dist/` as a new artifact titled "Daily Report Assistant", with `index.html` as the entry. Then declare these capabilities exactly: the JSON in docs/publish-your-own-copy.md. Do not share it with anyone.
+   > Publish every file in `dist/` (including the `src/` folder) as a new private artifact titled "Daily Report Assistant", with `index.html` as the entry. Then declare the capabilities with the exact JSON from step 3 of docs/publish-your-own-copy.md. Do not share it with anyone.
+
+   Or paste the single ready-made prompt from the README (Quick Start), which also clones, tests and builds.
 
 3. Declaration to use. `server` must equal the display name of the connector in your organization; change it if yours differs:
 
@@ -34,6 +36,13 @@ Because Claude runs connector calls only for viewers inside the publisher's orga
 4. Open the artifact yourself and run through [install-and-usage.md](install-and-usage.md) once.
 5. Share it from its page on claude.ai with the people in your organization as **Viewer** (use Contributor only if private settings fail to save; see the verification notes). Never give Editor rights: Editors can publish different code that runs with each viewer's permissions.
 6. After each new release, publish the new build and move the shared version forward in the share menu.
+
+## Troubleshooting a new copy
+
+- Publishing needs every file of `dist/`, not only `index.html`: the page loads its scripts from `src/` by relative path.
+- Declare the capabilities **after** the first publish. Declaring replaces the whole list, so always send the full JSON above.
+- If the page opens but asks for connector access, that is expected: click **Allow** (only you can; Claude cannot do it for you).
+- `server` must match the connector's display name in your Claude account (for example `Atlassian MCP`, `Slack`). A different name means the connector call is refused: edit the JSON and declare again.
 
 ## Why not one global link
 

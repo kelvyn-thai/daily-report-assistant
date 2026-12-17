@@ -14,6 +14,6 @@ scan slack-ids '\b[UBCGW][0-9A-Z]{8,}\b' 'U0000000[A-Z0-9]{2}|C0TESTCHAN[0-9]|B0
 deny=${SCAN_DENYLIST:-$(cat .scan-denylist 2>/dev/null)}
 if [ -n "$deny" ]; then scan denylist "($deny)"; else echo "skipped [denylist] (no .scan-denylist)"; fi
 scan timezone-offsets-in-fixtures '\s[+-][01][0-9](:?00)? ===' '[+-]00 ==='
-scan urls 'https?://' 'example\.com|example\.atlassian\.net|127\.0\.0\.1|localhost|www\.w3\.org|cdnjs|support\.claude\.com|code\.claude\.com|opensource\.org|github\.com|dev\.to|linkedin\.com'
+scan urls 'https?://' 'example\.com|example\.atlassian\.net|127\.0\.0\.1|localhost|www\.w3\.org|cdnjs|img\.shields\.io|nodejs\.org|git-scm\.com|support\.claude\.com|code\.claude\.com|opensource\.org|github\.com|dev\.to|linkedin\.com'
 scan real-uuids '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' '00000000-0000-0000-0000-00000000000'
 exit $fail
