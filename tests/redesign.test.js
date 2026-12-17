@@ -123,8 +123,7 @@ test('schedule: never active without the user\'s confirmation; prompt carries mo
   const manual = buildSetupPrompt(on, '0.3.0');
   assert.match(manual, /do not post/i);
   assert.match(manual, /cron "2 9 \* \* 1,2,3,4,5"/);
-  const auto = buildSetupPrompt(withDefaults({ schedule: { enabled: true, submit: 'auto' } }), '0.3.0');
-  assert.match(auto, /post the report once/i);
+  assert.doesNotMatch(manual, /post the report|post it once|never post twice|slack_send|submit/i);
   assert.doesNotMatch(manual, /@[a-z0-9.-]+\.[a-z]{2,}/i);
 });
 

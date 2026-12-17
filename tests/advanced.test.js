@@ -7,6 +7,7 @@ import { cacheKeyOf, isFresh, normalizeNames, normalizeStatuses, optionsFromIssu
 import { jiraAdapter } from '../src/adapters/jira.js';
 import { configStore, optionsStore } from '../src/adapters/storage.js';
 import { generateReport } from '../src/workflow.js';
+import { buildSetupPrompt } from '../src/schedule.js';
 import { STRINGS } from '../src/app/i18n.js';
 import { keepNew } from '../src/app/settings-view.js';
 import * as fx from './fixtures/shapes.js';
@@ -336,4 +337,33 @@ test('reset deletes every per-user document the app created', async () => {
   assert.equal(docs.size, 3);
   await store.reset();
   assert.equal(docs.size, 0);
+});
+
+test('auto-submit is gone: old configs that had it load safely, drop the key and keep everything else', async () => {
+  const { docs, db } = memoryDb();
+  const old = legacy();
+  old.schedule = { ...old.schedule, enabled: true, submit: 'auto' };
+  old.report.greeting = 'Hello team';
+  docs.set('data/users/a1/config', old);
+  const store = configStore({ db, userId: 'a1' });
+  const { config } = await store.load();
+  assert.equal('submit' in config.schedule, false);
+  assert.deepEqual(validateConfig(config), { ok: true, errors: [] });
+  assert.equal(config.schedule.enabled, true);
+  assert.equal(config.report.greeting, 'Hello team');
+  await store.save(config);
+  assert.equal('submit' in docs.get('data/users/a1/config').schedule, false);
+  assert.deepEqual(docs.get('data/users/a1/config-v1-backup'), old);
+  docs.set('data/users/a2/config', { ...defaultConfig(), schedule: { ...defaultConfig().schedule, submit: 'auto' } });
+  const v2 = await configStore({ db, userId: 'a2' }).load();
+  assert.equal(v2.config.schedule.enabled, false);
+  assert.equal('submit' in v2.config.schedule, false);
+});
+
+test('setup prompt never contains a posting instruction, whatever the saved config says', () => {
+  const prompts = [defaultConfig(), withDefaults({ schedule: { enabled: true, submit: 'auto' } })].map((c) => buildSetupPrompt(c, '0.3.0'));
+  for (const p of prompts) {
+    assert.match(p, /do not post anything/i);
+    assert.doesNotMatch(p, /post the report|post it once|never post twice|slack_send_message|"submit"/i);
+  }
 });

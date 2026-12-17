@@ -20,7 +20,7 @@ Manager dashboards. Team analytics. Surveys and mood tracking. Team-wide reporti
 
 ## Optional, not blocking the first public release
 
-Scheduling. The page does not schedule anything itself: it builds a setup prompt that you run in the Claude desktop app. The default is a prepared draft that you post yourself. Automatic posting is a separate, explicit opt-in in that panel and is off by default.
+Scheduling. The page does not schedule anything itself: it builds a setup prompt that you run in the Claude desktop app. It only prepares a draft; you review and post it yourself. Automatic submission is planned for v1.1, after unattended duplicate detection and scheduling are verified.
 
 ## Distribution, stated honestly
 

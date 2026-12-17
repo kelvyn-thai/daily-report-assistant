@@ -19,7 +19,6 @@ export function defaultConfig(timezone = 'UTC') {
       timezone,
       workingDays: [1, 2, 3, 4, 5],
       holidays: [],
-      submit: 'manual',
       setupConfirmedAt: null,
     },
     prefs: { theme: 'system', language: 'en' },
@@ -106,7 +105,6 @@ export function validateConfig(c) {
     if (!Array.isArray(sc.workingDays) || sc.workingDays.length === 0 || !sc.workingDays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) e.push('schedule.workingDays must be non-empty 0..6 (0 = Sunday)');
     if (!Array.isArray(sc.holidays) || !sc.holidays.every((d) => isStr(d) && /^\d{4}-\d{2}-\d{2}$/.test(d))) e.push('schedule.holidays must be YYYY-MM-DD strings');
     if (sc.setupConfirmedAt !== null && !(isStr(sc.setupConfirmedAt) && !Number.isNaN(Date.parse(sc.setupConfirmedAt)))) e.push('schedule.setupConfirmedAt must be null or a date-time');
-    if (sc.submit !== 'manual' && sc.submit !== 'auto') e.push("schedule.submit must be 'manual' or 'auto'");
   }
 
   const p = c.prefs;

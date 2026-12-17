@@ -26,9 +26,9 @@ Cannot find the reminder, cannot read the whole thread, cannot identify you, amb
 
 - Jira searches read the first 100 results and do not page; a day with more than 100 matching items would give an incomplete report.
 - Mobile touch targets: most controls meet 44px; a few (summaries, multi-select field, evidence links) were measured by the reviewer at 31 to 40px.
-- Automatic posting is an opt-in in the optional scheduling panel; it hands a prompt to the Claude desktop app and is not covered by the page's confirm step. Leave it off to keep every post manual.
+- v1.0 is manual review and submission only. Automatic submission is planned for v1.1, after unattended duplicate detection and scheduling are verified.
 
-- Scheduling is optional and off by default. The page only produces a setup prompt for the Claude desktop app; it never schedules or auto-posts itself.
+- Scheduling is optional and off by default. The page only produces a setup prompt for the Claude desktop app; it never schedules or posts by itself.
 - Slack and Jira connector output formats can change; parsers are tested against synthetic fixtures only and fail closed.
 - A published copy is trusted as much as its publisher. Review `dist/` before publishing; builds are reproducible from source.
 - Never put real data in issues or pull requests.

@@ -17,7 +17,6 @@ export interface Config {
     timezone: string;
     workingDays: number[];
     holidays: string[];
-    submit: 'manual' | 'auto';
     setupConfirmedAt: string | null;
   };
   prefs: { theme: 'system' | 'light' | 'dark'; language: 'en' | 'vi' };

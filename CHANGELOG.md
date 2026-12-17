@@ -10,6 +10,7 @@ First independent open-source preparation, rebuilt on the redesigned UI (setting
 - Hardening: connector error results are thrown, never read as success; a stream regex matching empty text is rejected; blank greeting adds no empty line.
 - To Do suggestions now work without a stream filter (first items of the open sprint, capped).
 - Tests: fixtures and examples rewritten with synthetic data; default-dependent tests now set their rules explicitly; one test added for the neutral defaults.
+- v1.0 is manual review and submission only: the "Submit automatically" option was removed; the optional schedule only prepares a draft. Saved configs that had it load safely and drop the key. Automatic submission is planned for v1.1, after unattended duplicate detection and scheduling are verified.
 - Added `npm run demo` (stubbed runtime, synthetic data), logo, screenshots, docs, QR script (not run).
 
 ## 0.2.0 and earlier

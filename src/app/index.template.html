@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Report Assistant</title>
-<meta name="claude:search" content="Builds a daily Yesterday, Today and Blocker report from your own Jira items into one editable text box and posts it as your reply in a daily report Slack thread, for today or an earlier date. Channel, date and automatic-reporting setup are on the main page; preferences are in Settings. Compact page with light and dark themes.">
+<meta name="claude:search" content="Builds a daily Yesterday, Today and Blocker report from your own Jira items into one editable text box and posts it as your reply in a daily report Slack thread, for today or an earlier date. Channel, date and scheduled-draft setup are on the main page; preferences are in Settings. Compact page with light and dark themes.">
 <style>
 :root{--bg:#f6f6f4;--panel:#fff;--ink:#1c1f23;--muted:#5d646c;--line:#dcdfe2;--accent:#0f766e;--accent-ink:#fff;--warn-bg:#fff4dc;--warn-line:#e0b24a;--warn-ink:#6b4a00;--ok:#126b3a;--err:#a02222;--err-bg:#fdecec;--soft:#eef0f1;--focus:#1a56db;color-scheme:light}
 [data-theme=dark]{--bg:#16181b;--panel:#1e2125;--ink:#e8eaec;--muted:#a1a8b0;--line:#363b41;--accent:#3fb8ad;--accent-ink:#06201d;--warn-bg:#3a2e12;--warn-line:#8a6a1c;--warn-ink:#f0d48a;--ok:#5fd08a;--err:#ff8a8a;--err-bg:#3a1c1c;--soft:#272b30;--focus:#7aa7ff;color-scheme:dark}
@@ -155,17 +155,15 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:420px}td,th
     <div id="act"><button class="btn primary" id="submit" disabled data-i18n="submit">Submit to thread</button></div>
   </div>
 
-  <details id="sched"><summary><span data-i18n="schedTitle">Automatic reporting</span><span class="pill sched-sum" id="sched-sum"></span></summary>
+  <details id="sched"><summary><span data-i18n="schedTitle">Scheduled draft</span><span class="pill sched-sum" id="sched-sum"></span></summary>
     <div class="in">
-      <div class="row" style="margin-top:10px"><label for="s-on" data-i18n="schedOn">Report automatically</label><button class="sw" id="s-on" role="switch" aria-checked="false"></button></div>
+      <div class="row" style="margin-top:10px"><label for="s-on" data-i18n="schedOn">Prepare a draft on a schedule</label><button class="sw" id="s-on" role="switch" aria-checked="false"></button></div>
       <div id="s-body" hidden>
         <div class="grid2">
           <label class="field"><span data-i18n="schedTime">Report time</span><input type="time" id="s-time"></label>
           <div class="field"><span data-i18n="schedTz">Timezone (from Settings)</span><div style="min-height:36px;display:flex;align-items:center" id="s-tz"></div></div>
         </div>
         <div class="field" style="margin-top:10px"><span data-i18n="schedDays">Working days</span><div class="chips" id="days"></div></div>
-        <div class="field" style="margin-top:10px"><span data-i18n="schedMode">When it runs</span>
-          <div class="seg" id="mode" style="align-self:flex-start"><button aria-pressed="true" data-v="manual" data-i18n="modeManual">Draft only, I submit</button><button aria-pressed="false" data-v="auto" data-i18n="modeAuto">Submit automatically</button></div></div>
         <div class="target" style="margin-top:12px" id="s-status"></div>
         <p class="note" data-i18n="schedNote"></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="s-copy" data-i18n="schedCopy">Copy setup prompt</button><button class="btn" id="s-confirm" data-i18n="schedDone">I created the task</button></div>

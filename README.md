@@ -34,7 +34,7 @@ Connector calls run with the viewer's own account, and Claude does **not** run c
 
 ## What you can configure (Settings, per user, private)
 
-Slack channel · reminder keyword · Jira issue types, categories and statuses · optional To Do suggestions and optional stream-filter regex · greeting · the three section labels · default Blocker text · timezone · language and theme. Defaults are neutral: all issue types, nothing excluded, no stream filter. Optional automatic reporting is off by default.
+Slack channel · reminder keyword · Jira issue types, categories and statuses · optional To Do suggestions and optional stream-filter regex · greeting · the three section labels · default Blocker text · timezone · language and theme. Defaults are neutral: all issue types, nothing excluded, no stream filter. Optional scheduled draft is off by default.
 
 ## Author and licence
 

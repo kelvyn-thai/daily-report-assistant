@@ -365,7 +365,6 @@ function paintSched() {
     const d = names.indexOf(n);
     x.workingDays = x.workingDays.includes(d) ? x.workingDays.filter((y) => y !== d) : [...x.workingDays, d].sort();
   }));
-  seg($('mode'), s.submit, (v) => sched((x) => { x.submit = v; }));
   const box = $('s-status');
   box.className = `target ${st === 'confirmed' ? 'ok' : ''}`;
   const dot = document.createElement('span');

@@ -11,7 +11,7 @@ const cfg = withDefaults({ jira: { issueTypes: ['Task', 'Sub-task'], excludedSta
 
 test('default config is valid and manual by default', () => {
   assert.deepEqual(validateConfig(cfg), { ok: true, errors: [] });
-  assert.equal(cfg.schedule.submit, 'manual');
+  assert.equal('submit' in cfg.schedule, false);
   assert.equal(cfg.schedule.enabled, false);
 });
 

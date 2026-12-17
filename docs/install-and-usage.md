@@ -36,15 +36,15 @@ The page lists your Slack channels. Pick one under **Slack channel** on the Dail
 | To Do suggestions: on/off, count, statuses | Advanced | on, 2, any To Do status |
 | Stream pattern (regex on the summary prefix, optional) | Advanced | empty (off) |
 | Slack reminder keyword | Advanced | `DAILY REPORT` |
-| Automatic reporting | Daily report tab | off |
+| Scheduled draft | Daily report tab | off |
 
 Options in the pickers come from your own recent Jira issues; type to add any other value. **Reset preferences** deletes your saved settings.
 
 Not in the UI: project keys, the Jira site id (only matters with several Jira sites; the page then reports that it cannot choose), working days and holidays. They exist in the saved config.
 
-## Automatic reporting (optional, off by default)
+## Scheduled draft (optional, off by default)
 
-The page cannot create or read scheduled tasks. It builds a setup prompt you copy into the Claude desktop app, which then creates the task using your own connectors. The default mode only prepares a draft for you to post. Posting automatically is a separate explicit choice made in that panel. The manual flow above is unaffected.
+The page cannot create or read scheduled tasks. It builds a setup prompt you copy into the Claude desktop app, which then creates the task using your own connectors. The task only prepares a draft; you review and post it yourself. Automatic submission is planned for v1.1, after unattended duplicate detection and scheduling are verified.
 
 ## Troubleshooting
 
