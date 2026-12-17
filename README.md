@@ -6,7 +6,7 @@
 
 An open-source, personal productivity app built natively for Claude. It drafts your daily standup from your own Jira work and posts it to your Slack thread only when you say so. It is not a team management platform and does not compete with standup SaaS on feature count.
 
-> **Status: release candidate, licence pending.** The MIT licence in this repo is a proposal until the owner confirms. See [LICENSE](LICENSE).
+> **Status: v1.0.0.** Released under the [MIT licence](LICENSE).
 
 ![Report ready](assets/screenshots/02-report-ready.png)
 *Screenshots use synthetic sample data only.*
@@ -38,7 +38,7 @@ Slack channel · reminder keyword · Jira issue types, categories and statuses �
 
 ## Author and licence
 
-By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev.to/kelvynthai) · [LinkedIn](https://www.linkedin.com/in/kelvyn-thai-822a52171/). Proposed licence: MIT (holder proposed as Kelvyn Thai), not final until the author gives the final release confirmation (see docs/publishing-checklist.md).
+By Kelvyn Thai: [GitHub](https://github.com/kelvyn-thai) · [dev.to](https://dev.to/kelvynthai) · [LinkedIn](https://www.linkedin.com/in/kelvyn-thai-822a52171/). Licence: [MIT](LICENSE).
 
 ## Build and test (developers)
 

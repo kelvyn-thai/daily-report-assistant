@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 - release candidate (unreleased)
+## 1.0.0 - 2026-12-17
 
 First independent open-source preparation, rebuilt on the redesigned UI (settings v2, language and theme, report date, optional scheduling prompt).
 

@@ -1,11 +1,11 @@
-# Publishing checklist (nothing here has been done)
+# Publishing checklist
 
-**Final release confirmation (author, one step, before the first push or public artifact):** Kelvyn Thai confirms publication rights, the MIT licence and the distribution plan. Local preparation is not blocked by it.
+**Final release confirmation:** given by Kelvyn Thai on 2026-12-17 for publication of the source under the MIT licence. Sharing the Claude Artifact is a separate step.
 
 Then:
 
 1. `npm test && npm run build && ./scripts/scan-release.sh` pass.
-2. Update `LICENSE` (remove the "PROPOSED" block) and the README status banner.
+2. `LICENSE` and the README status banner are final (done for v1.0.0).
 3. Create the public GitHub repository, enable private vulnerability reporting (Settings, Code security), push `main`.
 4. Tag a release with a zip of `dist/` plus source.
 5. Publish an organization copy per [publish-your-own-copy.md](publish-your-own-copy.md) and test it.
