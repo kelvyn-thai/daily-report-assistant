@@ -102,7 +102,7 @@ test('submit posts the editor text exactly: blank lines, spacing and no None fil
 
 test('config: new keys default, legacy configs still load, bad values are rejected', () => {
   const d = defaultConfig();
-  assert.deepEqual(d.prefs, { theme: 'system', language: 'en' });
+  assert.deepEqual(d.prefs, { theme: 'dark', language: 'en' });
   assert.equal(d.schedule.setupConfirmedAt, null);
   const legacy = JSON.parse(JSON.stringify(d));
   delete legacy.prefs;
@@ -112,6 +112,12 @@ test('config: new keys default, legacy configs still load, bad values are reject
   assert.equal(validateConfig({ ...d, prefs: { theme: 'neon', language: 'en' } }).ok, false);
   assert.equal(validateConfig({ ...d, prefs: { theme: 'dark', language: 'xx' } }).ok, false);
   assert.equal(validateConfig({ ...d, schedule: { ...d.schedule, setupConfirmedAt: 'soon' } }).ok, false);
+});
+
+test('theme: new users default to dark, a saved choice is kept', () => {
+  assert.equal(withDefaults({}).prefs.theme, 'dark');
+  assert.equal(withDefaults({ prefs: { theme: 'system' } }).prefs.theme, 'system');
+  assert.equal(withDefaults({ prefs: { theme: 'light' } }).prefs.theme, 'light');
 });
 
 test('schedule: never active without the user\'s confirmation; prompt carries mode and no identity', () => {

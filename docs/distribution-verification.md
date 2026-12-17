@@ -28,6 +28,22 @@ Can people outside the publishing organization open the artifact, install it, co
 | 12 | Inside the publishing organization: shared artifact opens, uses own connectors and own private config | Owner path OBSERVED earlier on the private preview; colleague path UNVERIFIED | internal pilot plan, not carried into this repo |
 | 13 | Public artifacts of another organization cannot be edited without invitation; legacy "Share and copy link" links do not open outside the organization | DOCUMENTED | guide; support article |
 
+## Install-with-Claude test (README Quick Start)
+
+Run 2026-12-17 in the Claude Code desktop app, one account, in a scratch folder, following the README prompt step by step against the public repository's `main` at 62165ab (before the dark-theme change).
+
+| Step | Result |
+|---|---|
+| `git clone` of the public repo | worked |
+| `npm test`, `npm run build` (Node 20+, no `npm install`) | worked; 104 tests passed; `dist/` = `index.html` plus 18 files under `src/` |
+| Create a private artifact from the `dist/` files | worked (19 files published, read access "owner") |
+| Declare `db`, `user`, `desktop`, `mcp` with the JSON in this repo | worked; the connector names `Atlassian MCP` and `Slack` were accepted |
+| Open the artifact in a signed-in browser | page loaded and showed the Slack connector-access prompt (Allow / Deny) |
+| Click Allow, see both connector dots green, generate a report | **not verified** (approving access is the user's action; no Jira or Slack data was read or posted) |
+| Environments other than the Claude Code desktop app, other plans, other accounts | **not verified** |
+
+The test artifact was private and titled as an install test; delete it from claude.ai when done.
+
 ## Conclusions
 
 The per-organization rule below is a **current platform limitation**, not a product requirement. The goal remains an app anyone with a compatible Claude account can use; if the platform later runs connectors for outside viewers, one link can serve everyone. The owner is arranging the outside-account test.
