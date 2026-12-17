@@ -122,7 +122,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:420px}td,th
 .rulebox{border:0;margin:0;background:none}.rulebox>summary{padding:0}
 .rule{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:8px;padding:8px 10px;margin:0;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
 .rule b{color:var(--accent)}
-@media (max-width:560px){.advgrid{grid-template-columns:1fr}.ms-opt{min-height:44px}.ms-tools .btn,.metabar .btn{min-height:44px}.ms-caret{min-width:44px;min-height:44px}.sw::before,.ms-tag button::after{content:"";position:absolute;inset:-11px -3px}.ms-tag button{position:relative;min-width:36px;min-height:36px}.ms-tag button::after{inset:-4px}}
+@media (max-width:560px){.advgrid{grid-template-columns:1fr}.ms-opt{min-height:44px}.ms-tools .btn,.metabar .btn{min-height:44px}.ms-caret{min-width:44px;min-height:44px}select,input[type=text],input[type=date],input[type=time],input[list]{min-height:44px}details>summary{min-height:44px}.ms-field{min-height:44px}.ms-input{min-height:36px!important}#jira td a{display:inline-flex;align-items:center;min-height:44px}.sw::before,.ms-tag button::after{content:"";position:absolute;inset:-11px -3px}.ms-tag button{position:relative;min-width:36px;min-height:36px}.ms-tag button::after{inset:-4px}}
 </style>
 </head>
 <body>
@@ -197,7 +197,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:420px}td,th
       <div id="f-types"></div>
       <div class="advgrid"><div id="f-ycat"></div><div id="f-tcat"></div></div>
       <div class="advgrid"><div id="f-tinc"></div><div id="f-texc"></div></div>
-      <div class="row"><div><div id="a-fb-label" data-i18n="fallback">Suggest To Do items when nothing is in progress</div><div class="note" style="margin:0"><span data-i18n="fallbackMax">Up to</span> <select id="a-max" style="width:auto;min-height:30px"></select> <span data-i18n="fallbackSuffix">items from your current sprint</span></div></div><button class="sw" id="a-fb" role="switch" aria-labelledby="a-fb-label" aria-checked="true"></button></div>
+      <div class="row"><div><div id="a-fb-label" data-i18n="fallback">Suggest To Do items when nothing is in progress</div><div class="note" style="margin:0"><span data-i18n="fallbackMax">Up to</span> <select id="a-max" style="width:auto"></select> <span data-i18n="fallbackSuffix">items from your current sprint</span></div></div><button class="sw" id="a-fb" role="switch" aria-labelledby="a-fb-label" aria-checked="true"></button></div>
       <div id="f-fb"></div>
       <details class="rulebox"><summary data-i18n="ruleTitle">What Jira is asked</summary><pre class="rule" id="a-rule"></pre></details>
       <label class="field"><span data-i18n="keyword">Slack reminder keyword</span><input type="text" id="a-keyword" autocomplete="off" spellcheck="false"></label>
