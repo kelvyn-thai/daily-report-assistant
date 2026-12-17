@@ -21,7 +21,7 @@ export function defaultConfig(timezone = 'UTC') {
       holidays: [],
       setupConfirmedAt: null,
     },
-    prefs: { theme: 'system', language: 'en' },
+    prefs: { theme: 'dark', language: 'en' },
     report: {
       greeting: 'Daily update',
       sections: { yesterday: 'Yesterday', today: 'Today', blocker: 'Blocker' },
