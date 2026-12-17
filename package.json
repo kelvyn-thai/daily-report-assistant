@@ -1,11 +1,12 @@
 {
   "name": "daily-report-assistant",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": false,
   "type": "module",
   "scripts": {
     "test": "node --test 'tests/*.test.js'",
     "build": "node scripts/build.mjs",
+    "package:release": "node scripts/package-release.mjs",
     "demo": "node scripts/demo.mjs"
   },
   "description": "Claude Artifact that builds a Yesterday/Today/Blocker report from your own Jira and posts it to your Slack daily thread",

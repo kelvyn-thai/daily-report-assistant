@@ -28,9 +28,11 @@ Can people outside the publishing organization open the artifact, install it, co
 | 12 | Inside the publishing organization: shared artifact opens, uses own connectors and own private config | Owner path OBSERVED earlier on the private preview; colleague path UNVERIFIED | internal pilot plan, not carried into this repo |
 | 13 | Public artifacts of another organization cannot be edited without invitation; legacy "Share and copy link" links do not open outside the organization | DOCUMENTED | guide; support article |
 
-## Install-with-Claude test (README Quick Start)
+## Earlier source-build Install-with-Claude test
 
 Run 2026-12-17 in the Claude Code desktop app, one account, in a scratch folder, following the README prompt step by step against the public repository's `main` at 62165ab (before the dark-theme change).
+
+This records the earlier clone-and-build prompt. The current README uses a checksum-verified prebuilt GitHub Release instead. End-to-end publication from that release package has not yet been tested and is explicitly marked unverified.
 
 | Step | Result |
 |---|---|

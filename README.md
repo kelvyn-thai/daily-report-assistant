@@ -28,62 +28,41 @@ Drafts your daily standup from your own Jira work, lets you edit it, and posts i
 
 | You need | Why |
 |---|---|
-| A Claude account that can **create Artifacts** | The app runs as a Claude Artifact. |
-| **Jira (Atlassian)** and **Slack** connectors turned on in Claude (Settings, Connectors) | The app reads your Jira and posts as you in Slack. |
-| For the install steps below: [Node.js](https://nodejs.org/) 20 or newer and [git](https://git-scm.com/) | To build the app from this repository. |
-| For "Install with Claude": **Claude Code** (desktop app or terminal) with its artifact tools | Claude does the publishing for you. |
+| A supported, signed-in **Claude Code** environment with Artifacts enabled | Claude publishes the prebuilt app as your private Artifact. |
+| **Jira (Atlassian)** and **Slack** connectors available in Claude | The app reads your Jira and posts as you in Slack after you authorize it. |
+| Artifact connector calls allowed by your organization, where applicable | An administrator can disable connector-backed Artifacts. |
 
-Not sure if your plan can publish artifacts or use connectors? Your Claude admin can tell you. Details: [docs/publish-your-own-copy.md](docs/publish-your-own-copy.md).
+You do **not** need Git, Node.js, npm, or a terminal build. Not sure whether your Claude environment can publish Artifacts or use connectors? See [Claude's current Artifact availability requirements](https://code.claude.com/docs/en/artifacts#availability) or ask your Claude administrator.
 
-## Quick Start: Install with Claude
+## Quick Start — Install with Claude
 
-Open **Claude Code** and paste this whole prompt:
+Open a supported Claude Code session and paste this one prompt:
 
 ```text
-Install the open-source app "Daily Report Assistant" for me.
-
-1. Clone https://github.com/kelvyn-thai/daily-report-assistant into a new folder, then read docs/publish-your-own-copy.md and docs/install-and-usage.md.
-2. Check that Node.js is version 20 or newer (tell me if not). Run `npm test` and `npm run build`. If either fails, stop and show me the error. The project has no dependencies, so `npm install` is not needed.
-3. Create a PRIVATE Claude Artifact titled "Daily Report Assistant" from every file in dist/ (index.html is the entry; src/ holds its scripts). Do not share it, make it public or change who can see it.
-4. Declare the artifact's capabilities with the exact JSON in docs/publish-your-own-copy.md (step 3). The "server" values must match the display names of MY Jira and Slack connectors; check them and tell me if you had to change them.
-5. Give me the artifact link.
-6. Walk me through first-time setup, one step at a time: turn on the Jira and Slack connectors in Claude settings under Connectors; open the link; click Allow when Claude asks for connector access; choose my Slack channel (it saves by itself); click "Generate from Jira"; read and edit the report.
-
-Rules: never post to Slack and never click Submit for me. Never ask for, type or store any credentials. Never share the artifact. Do not edit the repository files.
+Install the latest stable release of Daily Report Assistant from https://github.com/kelvyn-thai/daily-report-assistant using its prebuilt application package. Locate the latest non-prerelease GitHub Release; download its daily-report-assistant-vX.Y.Z.zip and SHA256SUMS assets; verify the ZIP checksum; extract it; read INSTALL.md; and follow it exactly. Publish the included prebuilt application as a new private Claude Artifact and declare the capabilities in capabilities.json. Do not clone the repository, install dependencies, build, rewrite, regenerate, or "improve" the application. If this environment cannot publish Artifacts or any required step is unavailable, stop and explain which supported Claude environment or user action is required—do not claim success. Return the private Artifact link, then guide me through personally authorizing Jira and Slack and, where offered, using Install as app. Never share the Artifact, enter credentials, click Submit to thread, or post to Slack for me.
 ```
 
-**What to expect:** Claude returns a link in a few minutes. Open it, allow the connectors when asked, pick your channel, click **Generate from Jira**.
+**What to expect:** Claude verifies and publishes the already-built release, then returns a private link. You open it, authorize the connectors yourself, pick your channel, and click **Generate from Jira**.
 
-**Verification status** (details in [docs/distribution-verification.md](docs/distribution-verification.md)):
+The ZIP is a verified transport package, not an Anthropic-defined import format. `INSTALL.md` tells Claude which packaged files form the Artifact. Details: [publication guide](docs/publish-your-own-copy.md) and [distribution verification](docs/distribution-verification.md).
 
-- Verified on 2026-12-17, in Claude Code (desktop app) with one account: clone, `npm test`, `npm run build`, creating a private artifact from `dist/`, declaring the Jira and Slack capabilities, and the page opening and asking for connector access.
-- Not verified: other environments (Claude Code in a terminal, claude.ai chat, other tools), other plans, and a full first report from a real Jira and Slack through the prompt. Treat these as untested.
+**Verification status:**
 
-## Manual installation
+- Observed on 2026-12-17 in Claude Code desktop with one account: publishing the full 19-file build as a private Artifact, declaring Jira and Slack capabilities, and opening the page to its connector-access prompt.
+- Officially documented: supported Claude Code environments can publish private static Artifacts; connector calls use each viewer's account after consent.
+- Not yet verified: the full prompt against a GitHub Release asset, other accounts and surfaces, native **Install as app**, or a complete real Jira-to-Slack report. Installation must report failure honestly if publication is unavailable.
 
-Same result as the prompt, step by step.
+### Install a specific release
 
-1. **Get the code.**
-   ```bash
-   git clone https://github.com/kelvyn-thai/daily-report-assistant.git
-   cd daily-report-assistant
-   ```
-   *Downloads the project and goes into its folder.*
-2. **Check it works.**
-   ```bash
-   npm test
-   ```
-   *Runs the built-in tests (no packages to install). All should pass.*
-3. **Build the app.**
-   ```bash
-   npm run build
-   ```
-   *Creates the `dist/` folder: the finished app (`index.html` plus a `src/` folder).*
-4. **Publish it as your own private Artifact.** In Claude Code, run from this folder: *"Publish the files in dist/ as a new private artifact titled Daily Report Assistant, entry index.html, then declare the capabilities from docs/publish-your-own-copy.md. Do not share it."* Exact steps and the capability JSON: [docs/publish-your-own-copy.md](docs/publish-your-own-copy.md). *This puts the app at a link only you can open.*
-5. **Connect Jira and Slack.** In Claude: Settings, Connectors, turn on **Jira (Atlassian)** and **Slack** and sign in to each. Open your link and click **Allow** when asked. *The app then works as you, with your own permissions.*
-6. **Install as an app (optional).** Only in the Claude desktop app: if an **Install as an app** button appears, click it for a window of its own. It is the same page with the same permissions. It does not appear in a browser or on a phone, and this step is not verified end to end.
+Replace “latest stable release” in the prompt with an exact tag, for example: `Install release v1.0.2 ...`. Claude must download assets from that exact release and confirm `version.json` matches the tag.
 
-Try it first without Jira or Slack: `npm run demo` opens the app with fake data at `http://127.0.0.1:4173/`.
+### Update to a newer release
+
+Give Claude the newer version prompt **and the existing Artifact URL** and ask it to update that editable Artifact from the prebuilt package. Anthropic documents that Artifact updates can retain the same URL. Preservation of Daily Report Assistant's personal stored settings across this packaged update has not been independently verified. Without an owned/editable Artifact URL, Claude creates a new private Artifact with a new URL; personal settings do not automatically migrate.
+
+### Sharing boundary
+
+A connector-backed Artifact can use each viewer's own Jira and Slack inside the publisher's organization. Anthropic documents that live connector sections do not work for signed-out public-link viewers or viewers outside the publisher's organization. Publish one copy per organization and do not promise cross-organization connector access.
 
 ## How to Use
 
@@ -179,9 +158,12 @@ Needs Node 20+; no dependencies.
 ```bash
 npm test          # unit tests (node --test)
 npm run build     # reproducible build into dist/
+npm run package:release -- --tag=v1.0.2  # package the matching prebuilt release
 npm run demo      # run the app on localhost with synthetic data, no network
 ./scripts/scan-release.sh   # release hygiene scan
 ```
+
+The manual source path is for contributors: clone the repository, run the checks above, and publish `dist/index.html` plus all files under `dist/src/`. End users should use the release prompt instead.
 
 Architecture: [docs/architecture.md](docs/architecture.md) · Privacy and security: [docs/privacy-and-security.md](docs/privacy-and-security.md) · Scope: [docs/product-scope.md](docs/product-scope.md) · Release checklist: [docs/publishing-checklist.md](docs/publishing-checklist.md).
 

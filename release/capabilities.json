@@ -1,0 +1,28 @@
+{
+  "db": {},
+  "user": {},
+  "desktop": {},
+  "mcp": {
+    "servers": [
+      {
+        "server": "Atlassian MCP",
+        "tools": [
+          "getAccessibleAtlassianResources",
+          "searchJiraIssuesUsingJql",
+          "executeRead"
+        ]
+      },
+      {
+        "server": "Slack",
+        "tools": [
+          "slack_read_user_profile",
+          "slack_read_channel",
+          "slack_read_thread",
+          "slack_list_user_channels",
+          "slack_search_users",
+          "slack_send_message"
+        ]
+      }
+    ]
+  }
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 - 2026-12-17
+
+- Added dependency-free CI and tagged-release workflows for Node 20.
+- Added deterministic prebuilt Artifact packages with installation metadata and SHA-256 checksums.
+- Changed the primary installation path to a one-prompt, no-Git, no-Node.js Claude installation flow.
+- Documented verified Artifact behavior, required Jira and Slack capabilities, update behavior and organization-sharing limits.
+
 ## 1.0.1 - 2026-12-17
 
 - Fixed: the Slack message layout. Every section now has a blank line around it, so "Today:" and "Blocker:" are no longer nested under the previous bullet in Slack.
