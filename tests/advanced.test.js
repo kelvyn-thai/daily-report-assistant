@@ -360,6 +360,14 @@ test('auto-submit is gone: old configs that had it load safely, drop the key and
   assert.equal('submit' in v2.config.schedule, false);
 });
 
+test('a config that had auto-submit confirmed is switched off so the old task is not shown as a safe draft', async () => {
+  const { docs, db } = memoryDb();
+  docs.set('data/users/a3/config', { ...defaultConfig(), schedule: { ...defaultConfig().schedule, enabled: true, setupConfirmedAt: '2026-01-01T00:00:00Z', submit: 'auto' } });
+  const { config } = await configStore({ db, userId: 'a3' }).load();
+  assert.equal(config.schedule.enabled, false);
+  assert.equal(config.schedule.setupConfirmedAt, null);
+});
+
 test('setup prompt never contains a posting instruction, whatever the saved config says', () => {
   const prompts = [defaultConfig(), withDefaults({ schedule: { enabled: true, submit: 'auto' } })].map((c) => buildSetupPrompt(c, '0.3.0'));
   for (const p of prompts) {

@@ -10,6 +10,7 @@ export function configStore({ db, userId }) {
       const raw = snap.data();
       if (raw.version !== 1 && raw.version !== 2) return { config: null, tooNew: raw.version > 2, raw: undefined };
       const config = withDefaults(pickKnown(migrate(raw)));
+      if (raw.schedule?.submit === 'auto') config.schedule = { ...config.schedule, enabled: false, setupConfirmedAt: null };
       const { ok, errors } = validateConfig(config);
       if (!ok) return { config: null, invalid: errors };
       if (raw.version === 1) backup = raw;
