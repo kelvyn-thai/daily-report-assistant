@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 - 2026-12-17
+
+- Fixed: the Slack message layout. Every section now has a blank line around it, so "Today:" and "Blocker:" are no longer nested under the previous bullet in Slack.
+- Changed: new users get the Dark theme by default. Saved theme choices are kept.
+- Docs: beginner-first README with a Quick Start prompt, a step-by-step guide and new screenshots.
+
 ## 1.0.0 - 2026-12-17
 
 First independent open-source preparation, rebuilt on the redesigned UI (settings v2, language and theme, report date, optional scheduling prompt).
