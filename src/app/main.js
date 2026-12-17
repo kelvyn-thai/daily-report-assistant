@@ -532,6 +532,7 @@ async function boot() {
   const loaded = await state.store.load();
   if (loaded.tooNew) return say(t('tooNew'));
   if (loaded.config) state.cfg = loaded.config;
+  const retiredNote = loaded.autoSubmitRetired ? t('autoSubmitRetired') : null;
   const invalidNote = loaded.invalid ? t('invalidSaved', { err: loaded.invalid.slice(0, 3).join('; ') }) : null;
   setLang(state.cfg.prefs.language);
   applyTheme(state.cfg.prefs.theme);
@@ -550,6 +551,7 @@ async function boot() {
   }
   repaintAll();
   if (invalidNote) return say(invalidNote, 'err');
+  if (retiredNote) return say(retiredNote, 'err');
   if (!state.cfg.slack.channelId) return say(t('welcome'));
   say(t('ready'));
   runCheck();

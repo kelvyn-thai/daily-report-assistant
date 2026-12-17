@@ -350,6 +350,8 @@ test('auto-submit is gone: old configs that had it load safely, drop the key and
   assert.equal('submit' in config.schedule, false);
   assert.deepEqual(validateConfig(config), { ok: true, errors: [] });
   assert.equal(config.schedule.enabled, false);
+  assert.equal(config.schedule.setupConfirmedAt, null);
+  assert.equal((await store.load()).autoSubmitRetired, true);
   assert.equal(config.report.greeting, 'Hello team');
   await store.save(config);
   assert.equal('submit' in docs.get('data/users/a1/config').schedule, false);
@@ -357,6 +359,7 @@ test('auto-submit is gone: old configs that had it load safely, drop the key and
   docs.set('data/users/a2/config', { ...defaultConfig(), schedule: { ...defaultConfig().schedule, submit: 'auto' } });
   const v2 = await configStore({ db, userId: 'a2' }).load();
   assert.equal(v2.config.schedule.enabled, false);
+  assert.equal(v2.autoSubmitRetired, true);
   assert.equal('submit' in v2.config.schedule, false);
 });
 
