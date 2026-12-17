@@ -2,12 +2,20 @@
 
 # Daily Report Assistant
 
-Builds your **Yesterday / Today / Blocker** stand-up from your own Jira items and posts it as your reply in your team's daily-report Slack thread. It runs as a Claude Artifact, so there is no server, no database of our own and no API token (your settings live in Claude's per-user storage). Everything uses *your* Jira and Slack connectors in *your* Claude account.
+**Your standup. Your rules.**
+
+An open-source, personal productivity app built natively for Claude. It drafts your daily standup from your own Jira work and posts it to your Slack thread only when you say so. It is not a team management platform and does not compete with standup SaaS on feature count.
 
 > **Status: release candidate, licence pending.** The MIT licence in this repo is a proposal until the owner confirms. See [LICENSE](LICENSE).
 
 ![Report ready](assets/screenshots/02-report-ready.png)
 *Screenshots use synthetic sample data only.*
+
+## Principles
+
+Personal ownership · manual review and submission by default · minimal setup · no extra infrastructure · no extra API tokens · native Claude distribution · open-source code · a simple, compact, polished UI. Scope details: [docs/product-scope.md](docs/product-scope.md).
+
+**Out of scope:** manager dashboards, team analytics, surveys and mood tracking, team-wide reporting, additional data sources, rich-text editors, a standalone backend. Scheduling is an optional later enhancement and does not gate the first release.
 
 ## Use it (no coding)
 
