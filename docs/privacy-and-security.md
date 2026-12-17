@@ -25,7 +25,7 @@ Cannot find the reminder, cannot read the whole thread, cannot identify you, amb
 ## Known limits
 
 - Jira searches read the first 100 results and do not page; a day with more than 100 matching items would give an incomplete report.
-- Mobile touch targets: most controls meet 44px; a few (summaries, multi-select field, evidence links) were measured by the reviewer at 31 to 40px.
+- Mobile touch targets: the redesign brought controls to 44px (tag-remove buttons and switches use a 44px hit area around a smaller visible size). Not re-measured in a browser on this standalone.
 - v1.0 is manual review and submission only. Automatic submission is planned for v1.1, after unattended duplicate detection and scheduling are verified.
 
 - Scheduling is optional and off by default. The page only produces a setup prompt for the Claude desktop app; it never schedules or posts by itself.
