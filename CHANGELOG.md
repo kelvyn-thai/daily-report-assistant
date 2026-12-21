@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4 - 2026-12-21
+
+- Changed: the first report heading is no longer hardcoded. It is the configured Yesterday label (default "Yesterday") only when the previous working day is the calendar day before the report date; otherwise it is "Last <weekday>", so a Monday report reads "Last Friday:". Holidays, working days, timezone and a manually selected report date are respected.
+- The same rule is used by manual reports (preview, copy, Slack post) and stated in the scheduled-task setup prompt. Weekday names are English.
+- Fixed: Submit is now disabled when the selected report date differs from the date the report was generated for, so a report for one day cannot be posted to another day's thread. The "Date changed. Generate again" warning is unchanged, hand-typed reports stay submittable, and the confirm step re-checks the date.
+- Added regression tests for Monday, adjacent days, holidays, custom working days, month/year boundaries, timezone, manual date override and a customised heading.
+- No change to Jira queries, selection or Slack duplicate detection. A Yesterday section that comes back empty can be a Settings issue: the "Issue types" filter applies to Yesterday as well as Today, so include every type you work on (for example Task and Sub-task).
+
 ## 1.0.3 - 2026-12-21
 
 - Fixed: the scheduled-task setup prompt now states the previous-working-day rule (Monday reports Friday by default; holidays and custom working days are respected) and computes it at run time in the configured timezone. It also includes the Yesterday JQL with run-time date placeholders, so scheduled runs use the same policy as manual reports.

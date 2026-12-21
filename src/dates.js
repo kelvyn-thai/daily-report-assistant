@@ -43,6 +43,11 @@ export function startOfDayEpoch(ymd, timezone) {
 
 export const addDays = (ymd, n) => toYmd(toUtc(ymd) + n * DAY_MS);
 
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export const previousDayLabel = (reportDate, previousWorkday, yesterdayLabel) =>
+  addDays(reportDate, -1) === previousWorkday ? yesterdayLabel : `Last ${WEEKDAYS[weekday(previousWorkday)]}`;
+
 export const isYmd = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && toYmd(toUtc(s)) === s;
 
 export function dayWindow(ymd, timezone) {

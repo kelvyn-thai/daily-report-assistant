@@ -1,4 +1,4 @@
-import { dateInTimezone, dayWindow, isYmd, previousWorkingDay } from './dates.js';
+import { dateInTimezone, dayWindow, isYmd, previousDayLabel, previousWorkingDay } from './dates.js';
 import { fallbackJql, todayJql, yesterdayJql } from './jql.js';
 import { selectItems } from './jira.js';
 import { formatReport } from './report.js';
@@ -20,7 +20,8 @@ export async function generateReport({ jira, now, reportDate }, cfg) {
   const doing = todayQuery ? await jira.search(todayQuery) : [];
   const fallback = cfg.jira.todoFallback.enabled ? await jira.search(fallbackJql(cfg)) : [];
   const selection = selectItems({ yesterday, today: doing, fallback }, cfg);
-  return { dates: { reportDate: today, previousWorkday }, selection, report: formatReport(selection, cfg) };
+  const yesterdayLabel = previousDayLabel(today, previousWorkday, cfg.report.sections.yesterday);
+  return { dates: { reportDate: today, previousWorkday, yesterdayLabel }, selection, report: formatReport(selection, cfg, yesterdayLabel) };
 }
 
 export async function checkDuplicate({ slack, now, reportDate }, cfg) {
