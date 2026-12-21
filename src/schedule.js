@@ -1,3 +1,5 @@
+import { yesterdayJql } from './jql.js';
+
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export const scheduleState = (cfg) => {
@@ -17,7 +19,12 @@ export function buildSetupPrompt(cfg, version = 'unknown') {
     `Create one scheduled task in the Claude desktop app named "daily-report-assistant".`,
     `Schedule: cron "${cronOf(s)}" (${s.workingDays.map((d) => DAY[d]).join(', ')} at ${s.time}), meant for timezone ${s.timezone}. If this computer uses another timezone, convert the time first and tell me what you chose.`,
     `Each run, using my own Jira and Slack connectors:`,
-    `1. Find my Jira items per the config below and write the report in the same layout the Daily Report Assistant page produces (greeting, Yesterday, Today, Blocker, "${cfg.report.bullet}" bullets).`,
+    `Dates: compute them at run time, never reuse a date written here. TODAY = the current date in timezone ${s.timezone}. PREVIOUS_WORKING_DAY = the latest calendar date before TODAY whose weekday is one of ${s.workingDays.map((d) => DAY[d]).join(', ')} and which is not in the holidays [${s.holidays.join(', ')}]: step back one day at a time until both hold (for example, in a Monday to Friday week, Monday gives Friday). This is the same rule the Daily Report Assistant page uses. Read all dates as dates in ${s.timezone}.`,
+    `Yesterday's Jira JQL, after replacing <PREVIOUS_WORKING_DAY> and <TODAY> with those two dates (YYYY-MM-DD) at run time:`,
+    yesterdayJql(cfg, { previousWorkday: '<PREVIOUS_WORKING_DAY>', today: '<TODAY>' }),
+    `Yesterday selection: de-duplicate by issue key and keep only items whose current status category is ${cfg.jira.yesterdayCategories?.length ? cfg.jira.yesterdayCategories.join(', ') : 'any category (no filter)'}.`,
+    `Jira reads date-only JQL values in the profile timezone of the Jira user running the search. If that timezone differs from ${s.timezone}, tell me in the draft that the window may be shifted instead of silently continuing.`,
+    `1. Find my Jira items per the config below (Yesterday with that JQL) and write the report in the same layout the Daily Report Assistant page produces (greeting, Yesterday, Today, Blocker, "${cfg.report.bullet}" bullets).`,
     `2. Find today's Slack message containing "${cfg.slack.reminderKeyword}" in channel ${cfg.slack.channelId ?? '(choose in the page first)'} and read the whole thread. If I already replied, stop and post nothing. If the reminder is missing or anything is unclear, stop and tell me.`,
     `3. Otherwise do not post anything. Show me the finished report as a draft so I can review and post it myself.`,
     `Skip the run on a holiday or a non-working day. Never put names, emails or Slack IDs in the report.`,

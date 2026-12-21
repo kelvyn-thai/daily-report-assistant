@@ -173,3 +173,85 @@ test('jira site url: only a plain https origin for the chosen site, otherwise nu
   const c = connectors({ channelText: '' });
   assert.equal(await c.jira.siteUrl(), fx('jira-sites.json').data.resources[0].url?.replace(/\/+$/, '') ?? null);
 });
+
+const jqlProbe = () => {
+  const jqls = [];
+  return { jqls, jira: { search: async (jql) => (jqls.push(jql), []) } };
+};
+const duringOf = (jqls) => jqls[0].match(/DURING \("([\d-]+)", "([\d-]+)"\)/).slice(1);
+const policyCfg = (schedule = {}) => withDefaults({ schedule: { timezone: 'UTC', ...schedule } });
+
+test('setup prompt states the dynamic previous-working-day rule and freezes no date', () => {
+  const holidays = ['2026-12-25', '2027-01-01'];
+  const p = buildSetupPrompt(policyCfg({ timezone: 'Asia/Singapore', workingDays: [1, 2, 3, 4, 5], holidays }), '1.0.3');
+  for (const needle of ['<PREVIOUS_WORKING_DAY>', '<TODAY>', 'Asia/Singapore', 'Monday, Tuesday, Wednesday, Thursday, Friday', 'at run time', 'same rule', '2026-12-25']) assert.ok(p.includes(needle), needle);
+  assert.match(p, /DURING \("<PREVIOUS_WORKING_DAY>", "<TODAY>"\)/);
+  assert.deepEqual([...new Set(p.match(/\d{4}-\d{2}-\d{2}(?!T)/g))].sort(), holidays);
+  assert.doesNotMatch(p, /\d{4}-\d{2}-\d{2}T/);
+});
+
+test('generateReport JQL window: Monday -> Friday, Tue-Fri -> previous day', async () => {
+  for (const [day, prev] of [['2026-12-21', '2026-12-18'], ['2026-12-22', '2026-12-21'], ['2026-12-23', '2026-12-22'], ['2026-12-24', '2026-12-23'], ['2026-12-25', '2026-12-24']]) {
+    const { jqls, jira } = jqlProbe();
+    const out = await generateReport({ jira, now: new Date(`${day}T12:00:00Z`) }, policyCfg());
+    assert.deepEqual(duringOf(jqls), [prev, day]);
+    assert.equal(out.dates.previousWorkday, prev);
+  }
+});
+
+test('generateReport JQL window crosses month and year boundaries', async () => {
+  for (const [day, prev] of [['2026-03-02', '2026-02-27'], ['2027-01-04', '2027-01-01']]) {
+    const { jqls, jira } = jqlProbe();
+    await generateReport({ jira, now: new Date(`${day}T12:00:00Z`) }, policyCfg());
+    assert.deepEqual(duringOf(jqls), [prev, day]);
+  }
+});
+
+test('generateReport skips a holiday Friday and honours custom working days', async () => {
+  const hol = jqlProbe();
+  await generateReport({ jira: hol.jira, now: new Date('2026-12-21T12:00:00Z') }, policyCfg({ holidays: ['2026-12-18'] }));
+  assert.deepEqual(duringOf(hol.jqls), ['2026-12-17', '2026-12-21']);
+  const custom = jqlProbe(); // Sun-Thu week: Sunday looks back to Thursday
+  await generateReport({ jira: custom.jira, now: new Date('2026-12-20T12:00:00Z') }, policyCfg({ workingDays: [0, 1, 2, 3, 4] }));
+  assert.deepEqual(duringOf(custom.jqls), ['2026-12-17', '2026-12-20']);
+});
+
+test('generateReport reads today in the configured timezone', async () => {
+  const instant = new Date('2026-12-21T20:00:00Z'); // Mon 21 in Los Angeles, Tue 22 in Singapore
+  const sg = jqlProbe();
+  const la = jqlProbe();
+  await generateReport({ jira: sg.jira, now: instant }, policyCfg({ timezone: 'Asia/Singapore' }));
+  await generateReport({ jira: la.jira, now: instant }, policyCfg({ timezone: 'America/Los_Angeles' }));
+  assert.deepEqual(duringOf(sg.jqls), ['2026-12-21', '2026-12-22']);
+  assert.deepEqual(duringOf(la.jqls), ['2026-12-18', '2026-12-21']);
+});
+
+test('prompt rule (independent re-implementation) matches generateReport', async () => {
+  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const byPrompt = (today, { workingDays, holidays }) => {
+    const d = new Date(`${today}T00:00:00Z`);
+    do d.setUTCDate(d.getUTCDate() - 1);
+    while (!workingDays.includes(d.getUTCDay()) || holidays.includes(d.toISOString().slice(0, 10)));
+    return d.toISOString().slice(0, 10);
+  };
+  const setups = [{ workingDays: [1, 2, 3, 4, 5], holidays: [] }, { workingDays: [1, 2, 3, 4, 5], holidays: ['2026-12-25', '2027-01-01'] }, { workingDays: [0, 1, 2, 3, 4, 6], holidays: ['2026-12-20'] }];
+  for (const sc of setups) {
+    assert.ok(buildSetupPrompt(policyCfg(sc)).includes(sc.workingDays.map((d) => names[d]).join(', ')));
+    for (const today of ['2026-03-02', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-05', '2026-12-20']) {
+      const { jira } = jqlProbe();
+      const out = await generateReport({ jira, now: new Date(`${today}T12:00:00Z`) }, policyCfg(sc));
+      assert.equal(out.dates.previousWorkday, byPrompt(today, sc), `${today} ${JSON.stringify(sc)}`);
+    }
+  }
+});
+
+test('setup prompt states Yesterday selection, Jira timezone caveat and no Monday-only wording', () => {
+  const mk = (jira, schedule) => buildSetupPrompt(withDefaults({ jira, schedule: { timezone: 'UTC', ...schedule } }));
+  assert.match(mk({}), /current status category is Done\./);
+  assert.match(mk({ yesterdayCategories: ['Done', 'In Progress'] }), /current status category is Done, In Progress\./);
+  assert.match(mk({ yesterdayCategories: [] }), /current status category is any category/);
+  const p = mk({}, { timezone: 'Asia/Singapore', workingDays: [0, 1, 2, 3, 4] });
+  assert.match(p, /de-duplicate by issue key/);
+  assert.match(p, /profile timezone of the Jira user[^\n]*differs from Asia\/Singapore, tell me in the draft/);
+  assert.doesNotMatch(p, /Monday gives Friday by default/);
+});
