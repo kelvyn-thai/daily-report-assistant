@@ -1,5 +1,6 @@
 import { defaultConfig, validateConfig } from '../config.js';
 import { dateInTimezone } from '../dates.js';
+import { isStaleFor } from '../report.js';
 import { checkDuplicate, generateReport, submitReport } from '../workflow.js';
 import { buildSetupPrompt, scheduleState } from '../schedule.js';
 import { connectorCaller, discoverServers } from '../adapters/mcp.js';
@@ -133,7 +134,7 @@ function paintTarget() {
   el.replaceChildren(...nodes);
 }
 
-const canSubmit = () => state.pendingSave === 0 && Boolean(state.cfg.slack.channelId) && state.verdict?.decision === 'PROCEED' && editorText().trim() !== '' && !(state.nothing && editorText() === state.generatedText) && !state.busy;
+const canSubmit = () => state.pendingSave === 0 && Boolean(state.cfg.slack.channelId) && state.verdict?.decision === 'PROCEED' && editorText().trim() !== '' && !(state.nothing && editorText() === state.generatedText) && !isStaleFor(state.generatedFor, state.reportDate) && !state.busy;
 
 function renderAct() {
   const act = $('act');
@@ -304,6 +305,10 @@ function cancelArm() {
 async function confirmPost() {
   if (state.busy) return;
   const f = state.frozen;
+  if (isStaleFor(state.generatedFor, f.reportDate)) {
+    cancelArm();
+    return say(t('dateChanged'));
+  }
   state.busy = true;
   $('confirm-post').disabled = true;
   sayBusy(t('posting'));

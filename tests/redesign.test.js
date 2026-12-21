@@ -255,3 +255,68 @@ test('setup prompt states Yesterday selection, Jira timezone caveat and no Monda
   assert.match(p, /profile timezone of the Jira user[^\n]*differs from Asia\/Singapore, tell me in the draft/);
   assert.doesNotMatch(p, /Monday gives Friday by default/);
 });
+
+test('previous-day label: Last Friday on Monday, Yesterday on adjacent day, Last <weekday> otherwise', async () => {
+  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const cases = [
+    ['2026-12-21', {}, 'Last Friday'],
+    ['2026-12-22', {}, 'Yesterday'],
+    ['2026-12-25', {}, 'Yesterday'],
+    ['2026-12-28', { holidays: ['2026-12-25'] }, 'Last Thursday'],
+    ['2026-12-21', { holidays: ['2026-12-18'] }, 'Last Thursday'],
+    ['2026-12-20', { workingDays: [0, 1, 2, 3, 4] }, 'Last Thursday'],
+    ['2027-01-04', { holidays: ['2027-01-01'] }, 'Last Thursday'],
+    ['2026-03-02', {}, 'Last Friday'],
+  ];
+  for (const [day, schedule, label] of cases) {
+    const sc = policyCfg(schedule);
+    const out = await generateReport({ jira: jqlProbe().jira, now: new Date(`${day}T12:00:00Z`) }, sc);
+    assert.equal(out.dates.yesterdayLabel, label, `${day} ${JSON.stringify(schedule)}`);
+    assert.ok(out.report.text.startsWith(`Daily update\n\n${label}:\n\n`), out.report.text);
+    assert.doesNotMatch(out.report.text, label === 'Yesterday' ? /Last \w+day:/ : /Yesterday:/);
+    const prompt = buildSetupPrompt(sc);
+    assert.ok(prompt.includes('"Last <weekday name of PREVIOUS_WORKING_DAY>"'));
+    assert.ok(names.includes(label.replace('Last ', '')) || label === 'Yesterday');
+  }
+});
+
+test('previous-day label: manual report date override and timezone use the same rule', async () => {
+  const manual = await generateReport({ jira: jqlProbe().jira, now: new Date('2026-12-23T12:00:00Z'), reportDate: '2026-12-21' }, policyCfg());
+  assert.equal(manual.dates.yesterdayLabel, 'Last Friday');
+  const instant = new Date('2026-12-21T20:00:00Z'); // Mon in Los Angeles, Tue in Singapore
+  const la = await generateReport({ jira: jqlProbe().jira, now: instant }, policyCfg({ timezone: 'America/Los_Angeles' }));
+  const sg = await generateReport({ jira: jqlProbe().jira, now: instant }, policyCfg({ timezone: 'Asia/Singapore' }));
+  assert.equal(la.dates.yesterdayLabel, 'Last Friday');
+  assert.equal(sg.dates.yesterdayLabel, 'Yesterday');
+});
+
+test('previous-day label: customised Yesterday heading is kept for the adjacent-day case only', async () => {
+  const c = withDefaults({ schedule: { timezone: 'UTC' }, report: { sections: { yesterday: 'Done' } } });
+  const tue = await generateReport({ jira: jqlProbe().jira, now: new Date('2026-12-22T12:00:00Z') }, c);
+  const mon = await generateReport({ jira: jqlProbe().jira, now: new Date('2026-12-21T12:00:00Z') }, c);
+  assert.match(tue.report.text, /^Daily update\n\nDone:\n/);
+  assert.match(mon.report.text, /^Daily update\n\nLast Friday:\n/);
+  assert.doesNotMatch(buildSetupPrompt(c), /greeting, (Yesterday|Done), Today/);
+  assert.match(buildSetupPrompt(c), /heading is "Done" only when PREVIOUS_WORKING_DAY is the calendar day right before TODAY/);
+});
+
+test('submission eligibility: a generated report is stale once the selected date differs', async () => {
+  const { isStaleFor } = await import('../src/report.js');
+  assert.equal(isStaleFor('2026-12-21', '2026-12-21'), false);
+  assert.equal(isStaleFor('2026-12-21', '2026-12-22'), true);
+  assert.equal(isStaleFor('2026-12-21', '2026-12-18'), true);
+  assert.equal(isStaleFor(null, '2026-12-22'), false); // hand-typed report, never generated
+  assert.equal(isStaleFor('2026-12-21', '2026-12-21'), false); // date restored: eligible again
+});
+
+test('app wires the stale check into submit eligibility and keeps the regeneration warning', () => {
+  const main = readFileSync(new URL('../src/app/main.js', import.meta.url), 'utf8');
+  const canSubmit = main.split('\n').find((l) => l.startsWith('const canSubmit'));
+  assert.match(canSubmit, /!isStaleFor\(state\.generatedFor, state\.reportDate\)/);
+  assert.match(main, /state\.generatedFor !== v\) say\(t\('dateChanged'\)\)/);
+  // the date control cannot change while generating or while a post is armed, and the irreversible step re-checks
+  assert.match(main, /const frozen = state\.busy \|\| state\.armed/);
+  assert.match(main, /\$\('date'\)\.disabled = frozen/);
+  assert.match(main, /if \(isStaleFor\(state\.generatedFor, f\.reportDate\)\) \{\n    cancelArm\(\);/);
+  assert.match(main, /import \{ isStaleFor \} from '\.\.\/report\.js'/);
+});

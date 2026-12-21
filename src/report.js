@@ -8,13 +8,15 @@ export const linesFromText = (text, cfg) => {
   return lines.length ? lines : [bullet(cfg.report.empty, cfg)];
 };
 
-export function composeMessage({ yesterday, today, blocker }, cfg) {
+export const isStaleFor = (generatedFor, reportDate) => Boolean(generatedFor) && generatedFor !== reportDate;
+
+export function composeMessage({ yesterday, today, blocker }, cfg, yesterdayLabel = cfg.report.sections.yesterday) {
   const s = cfg.report.sections;
   const block = (title, lines) => `${title}:\n\n${lines.join('\n')}`;
-  return [cfg.report.greeting.trim() ? cfg.report.greeting : null, block(s.yesterday, yesterday), block(s.today, today), block(s.blocker, blocker)].filter((b) => b !== null).join('\n\n');
+  return [cfg.report.greeting.trim() ? cfg.report.greeting : null, block(yesterdayLabel, yesterday), block(s.today, today), block(s.blocker, blocker)].filter((b) => b !== null).join('\n\n');
 }
 
-export function formatReport({ yesterday, today }, cfg) {
+export function formatReport({ yesterday, today }, cfg, yesterdayLabel) {
   const lines = { yesterday: itemLines(yesterday, cfg), today: itemLines(today, cfg), blocker: [bullet(cfg.report.blocker, cfg)] };
-  return { lines, text: composeMessage(lines, cfg), nothingToReport: yesterday.length === 0 && today.length === 0 };
+  return { lines, text: composeMessage(lines, cfg, yesterdayLabel), nothingToReport: yesterday.length === 0 && today.length === 0 };
 }
