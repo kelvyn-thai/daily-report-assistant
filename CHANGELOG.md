@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 - 2026-12-21
+
+- Fixed: the scheduled-task setup prompt now states the previous-working-day rule (Monday reports Friday by default; holidays and custom working days are respected) and computes it at run time in the configured timezone. It also includes the Yesterday JQL with run-time date placeholders, so scheduled runs use the same policy as manual reports.
+- The prompt also states the Yesterday selection (dedupe by issue key, current status category from the config) and documents the Jira profile-timezone caveat.
+- Added tests for Monday, month/year boundary, timezone and prompt consistency.
+
 ## 1.0.2 - 2026-12-17
 
 - Added dependency-free CI and tagged-release workflows for Node 20.
