@@ -195,6 +195,11 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:420px}td,th
       <div id="f-types"></div>
       <div class="advgrid"><div id="f-ycat"></div><div id="f-tcat"></div></div>
       <div class="advgrid"><div id="f-tinc"></div><div id="f-texc"></div></div>
+      <div class="grid2" style="margin:0">
+        <label class="field"><span data-i18n="todayLimit">Today: task limit</span><select id="a-limit"><option value="1">1</option><option value="2">2</option></select></label>
+        <label class="field"><span data-i18n="todaySort">Today: sort by</span><select id="a-sort"><option value="priority" data-i18n="sortPriority">Priority</option><option value="created" data-i18n="sortCreated">Created date</option></select></label>
+        <label class="field"><span data-i18n="todayDir">Today: sort direction</span><select id="a-dir"><option value="desc" data-i18n="dirDesc">Highest / newest first</option><option value="asc" data-i18n="dirAsc">Lowest / oldest first</option></select></label>
+      </div>
       <div class="row"><div><div id="a-fb-label" data-i18n="fallback">Suggest To Do items when nothing is in progress</div><div class="note" style="margin:0"><span data-i18n="fallbackMax">Up to</span> <select id="a-max" style="width:auto"></select> <span data-i18n="fallbackSuffix">items from your current sprint</span></div></div><button class="sw" id="a-fb" role="switch" aria-labelledby="a-fb-label" aria-checked="true"></button></div>
       <div id="f-fb"></div>
       <details class="rulebox"><summary data-i18n="ruleTitle">What Jira is asked</summary><pre class="rule" id="a-rule"></pre></details>

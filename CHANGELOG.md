@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5 - 2026-12-22
+
+- Changed: "Today" now lists at most 2 items (setting: 1 or 2), filtered and sorted before the limit is applied.
+- Added: sort Today by priority (default, highest first) or created date, in either direction. Rank breaks ties. The To Do fallback uses the same order and never exceeds the limit.
+- Changed: the default Today categories are now To Do and In Progress. Saved settings keep their own categories.
+- Changed: the scheduled-task setup prompt now states the Today query, order and limit. Recreate an existing scheduled task to pick these up.
+
 ## 1.0.4 - 2026-12-21
 
 - Changed: the first report heading is no longer hardcoded. It is the configured Yesterday label (default "Yesterday") only when the previous working day is the calendar day before the report date; otherwise it is "Last <weekday>", so a Monday report reads "Last Friday:". Holidays, working days, timezone and a manually selected report date are respected.

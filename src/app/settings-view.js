@@ -114,6 +114,9 @@ export function initSettings({ $, state, saveConfig, onTheme, onLanguage, onTime
     paintRule();
     $('a-fb').setAttribute('aria-checked', String(c.jira.todoFallback.enabled));
     $('a-max').value = String(c.jira.todoFallback.maxItems);
+    $('a-limit').value = String(c.jira.todayLimit);
+    $('a-sort').value = c.jira.todaySort;
+    $('a-dir').value = c.jira.todaySortDirection;
     put('a-keyword', c.slack.reminderKeyword);
     put('a-regex', c.jira.todoFallback.streamRegex);
   };
@@ -148,6 +151,9 @@ export function initSettings({ $, state, saveConfig, onTheme, onLanguage, onTime
   $('a-adv').addEventListener('toggle', () => { if ($('a-adv').open) loadOptions(); });
   $('a-fb').onclick = () => commit((x) => { x.jira.todoFallback.enabled = !x.jira.todoFallback.enabled; }, 'a-err');
   $('a-max').onchange = () => commit((x) => { x.jira.todoFallback.maxItems = Number($('a-max').value); }, 'a-err');
+  $('a-limit').onchange = () => commit((x) => { x.jira.todayLimit = Number($('a-limit').value); }, 'a-err');
+  $('a-sort').onchange = () => commit((x) => { x.jira.todaySort = $('a-sort').value; }, 'a-err');
+  $('a-dir').onchange = () => commit((x) => { x.jira.todaySortDirection = $('a-dir').value; }, 'a-err');
   $('a-keyword').onchange = () => commit((x) => { x.slack.reminderKeyword = $('a-keyword').value.trim(); }, 'a-err');
   $('a-regex').onchange = () => commit((x) => { x.jira.todoFallback.streamRegex = $('a-regex').value; }, 'a-err');
 

@@ -17,7 +17,7 @@ The page lists your Slack channels. Pick one under **Slack channel** on the Dail
 
 ## Daily use
 
-1. **Generate from Jira.** Reads your own items. "Yesterday" = items whose status you changed since the previous working day and that are in the chosen categories (default Done). "Today" = your items in the chosen categories (default In Progress), plus any extra statuses, minus statuses you leave out. Pick another **Report date** to prepare a past day: Yesterday follows that date, but Today and To Do suggestions always show your current Jira state (the page says so).
+1. **Generate from Jira.** Reads your own items. "Yesterday" = items whose status you changed since the previous working day and that are in the chosen categories (default Done). "Today" = your items in the chosen categories (default To Do and In Progress), plus any extra statuses, minus statuses you leave out, sorted by priority or created date and limited to 1 or 2 (default 2). Pick another **Report date** to prepare a past day: Yesterday follows that date, but Today and To Do suggestions always show your current Jira state (the page says so).
 2. Edit the report text directly. What you see is exactly what is posted. **Jira evidence** shows the items behind it.
 3. The page checks the day's thread by itself and tells you whether you can post (or why not: already replied, reminder not found, could not verify). **Check again** repeats it.
 4. **Submit to thread**, then **Confirm post**. The text is frozen while you confirm, and the duplicate check runs once more right before posting.
@@ -32,7 +32,8 @@ The page lists your Slack channels. Pick one under **Slack channel** on the Dail
 | Sprint for Today and To Do suggestions | Advanced | current (active) sprint; type a sprint name to use another. Yesterday is not limited by sprint |
 | Issue types | Advanced | none selected = all types |
 | Yesterday categories | Advanced | Done |
-| Today categories, extra included statuses, left-out statuses | Advanced | In Progress, none, none |
+| Today categories, extra included statuses, left-out statuses | Advanced | To Do and In Progress, none, none |
+| Today task limit, sort by (priority or created date), direction | Advanced | 2, priority, highest first. Filtering and sorting happen before the limit |
 | To Do suggestions: on/off, count, statuses | Advanced | on, 2, any To Do status |
 | Stream pattern (regex on the summary prefix, optional) | Advanced | empty (off) |
 | Slack reminder keyword | Advanced | `DAILY REPORT` |

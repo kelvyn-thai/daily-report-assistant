@@ -74,5 +74,5 @@ export function selectItems({ yesterday, today, fallback }, cfg) {
       doing = candidates.slice(0, fb.maxItems);
     }
   }
-  return { yesterday: done, today: doing };
+  return { yesterday: done, today: doing.slice(0, cfg.jira.todayLimit) };
 }
