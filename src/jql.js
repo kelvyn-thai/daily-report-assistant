@@ -10,6 +10,9 @@ const scope = (cfg) => [
 
 const sprint = (cfg) => (cfg.jira.sprints.length ? one('sprint', cfg.jira.sprints) : 'sprint in openSprints()');
 
+// Rank breaks ties so equal priorities keep the board order.
+const todayOrder = (cfg) => `${cfg.jira.todaySort} ${cfg.jira.todaySortDirection.toUpperCase()}, Rank ASC`;
+
 const build = (clauses, order) => `${clauses.join(' AND ')} ORDER BY ${order}`;
 
 export function yesterdayJql(cfg, { previousWorkday, today }) {
@@ -22,11 +25,11 @@ export function todayJql(cfg) {
   if (include.length === 0) return null;
   const clauses = [...scope(cfg), 'assignee = currentUser()', include.length > 1 ? `(${include.join(' OR ')})` : include[0], sprint(cfg)];
   if (out.length) clauses.push(`status NOT IN (${list(out)})`);
-  return build(clauses, 'Rank ASC');
+  return build(clauses, todayOrder(cfg));
 }
 
 export function fallbackJql(cfg) {
   const sts = cfg.jira.todoFallback.statuses;
   const what = sts.length ? one('status', sts) : `statusCategory = ${q('To Do')}`;
-  return build([...scope(cfg), 'assignee = currentUser()', what, sprint(cfg)], 'Rank ASC');
+  return build([...scope(cfg), 'assignee = currentUser()', what, sprint(cfg)], todayOrder(cfg));
 }

@@ -9,6 +9,9 @@ export interface Config {
     excludedStatuses: string[];
     yesterdayCategories: Array<'To Do' | 'In Progress' | 'Done'>;
     activeCategories: Array<'To Do' | 'In Progress' | 'Done'>;
+    todayLimit: 1 | 2;
+    todaySort: 'priority' | 'created';
+    todaySortDirection: 'desc' | 'asc';
     todoFallback: { enabled: boolean; statuses: string[]; maxItems: number; streamRegex: string };
   };
   schedule: {

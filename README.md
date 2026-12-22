@@ -54,7 +54,7 @@ The ZIP is a verified transport package, not an Anthropic-defined import format.
 
 ### Install a specific release
 
-Replace “latest stable release” in the prompt with an exact tag, for example: `Install release v1.0.4 ...`. Claude must download assets from that exact release and confirm `version.json` matches the tag.
+Replace “latest stable release” in the prompt with an exact tag, for example: `Install release v1.0.5 ...`. Claude must download assets from that exact release and confirm `version.json` matches the tag.
 
 ### Update to a newer release
 
@@ -72,7 +72,7 @@ A connector-backed Artifact can use each viewer's own Jira and Slack inside the 
 
 ![First run: the Slack channel menu, the report date and the Generate from Jira button](assets/screenshots/01-connect-and-channel.webp)
 
-**Step 3. Generate from Jira.** Click **Generate from Jira**. Yesterday is what you moved to Done; Today is what is in progress in your current sprint.
+**Step 3. Generate from Jira.** Click **Generate from Jira**. Yesterday is what you moved to Done; Today is your top one or two To Do or In Progress items in your current sprint.
 
 ![A generated report with the status line "Report generated: 2 done, 2 for today"](assets/screenshots/02-generate.webp)
 
@@ -105,7 +105,8 @@ Open **Settings**. Basic options are under **Preferences**, Jira rules under **A
 | Timezone | Preferences | your browser's |
 | Issue types | Advanced | all types |
 | Yesterday: items I moved to (categories) | Advanced | Done |
-| Today: categories; also include these statuses; leave these statuses out | Advanced | In Progress; none; none |
+| Today: categories; also include these statuses; leave these statuses out | Advanced | To Do and In Progress; none; none |
+| Today: task limit (1 or 2); sort by priority or created date; direction | Advanced | 2; priority; highest first |
 | To Do fallback: suggest To Do items when nothing is in progress (on/off, how many, which statuses) | Advanced | on, 2, any To Do status |
 | Sprint for Today and To Do | Advanced | your current sprint |
 | Slack reminder keyword | Advanced | `DAILY REPORT` |
@@ -158,7 +159,7 @@ Needs Node 20+; no dependencies.
 ```bash
 npm test          # unit tests (node --test)
 npm run build     # reproducible build into dist/
-npm run package:release -- --tag=v1.0.4  # package the matching prebuilt release
+npm run package:release -- --tag=v1.0.5  # package the matching prebuilt release
 npm run demo      # run the app on localhost with synthetic data, no network
 ./scripts/scan-release.sh   # release hygiene scan
 ```

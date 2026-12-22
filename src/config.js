@@ -10,7 +10,10 @@ export function defaultConfig(timezone = 'UTC') {
       includedStatuses: [],
       excludedStatuses: [],
       yesterdayCategories: ['Done'],
-      activeCategories: ['In Progress'],
+      activeCategories: ['To Do', 'In Progress'],
+      todayLimit: 2,
+      todaySort: 'priority',
+      todaySortDirection: 'desc',
       todoFallback: { enabled: true, statuses: [], maxItems: 2, streamRegex: '' },
     },
     schedule: {
@@ -37,6 +40,9 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string';
 const noControl = (s) => !/[\u0000-\u001f\u007f\u0085\u2028\u2029]/.test(s);
 export const CATEGORIES = ['To Do', 'In Progress', 'Done'];
+export const TODAY_LIMITS = [1, 2];
+export const TODAY_SORTS = ['priority', 'created'];
+export const SORT_DIRECTIONS = ['desc', 'asc'];
 export const MAX_VALUE_LENGTH = 100;
 export const MAX_VALUES = 50;
 export const isValidValue = (s) => isStr(s) && s.length > 0 && s.length <= MAX_VALUE_LENGTH && s === s.trim() && noControl(s);
@@ -84,6 +90,9 @@ export function validateConfig(c) {
     if (!valueList(j.excludedStatuses)) e.push('jira.excludedStatuses must be a list of status names');
     if (!categoryList(j.yesterdayCategories)) e.push('jira.yesterdayCategories must be To Do, In Progress or Done');
     if (!categoryList(j.activeCategories)) e.push('jira.activeCategories must be To Do, In Progress or Done');
+    if (!TODAY_LIMITS.includes(j.todayLimit)) e.push('jira.todayLimit must be 1 or 2');
+    if (!TODAY_SORTS.includes(j.todaySort)) e.push('jira.todaySort must be priority or created');
+    if (!SORT_DIRECTIONS.includes(j.todaySortDirection)) e.push('jira.todaySortDirection must be asc or desc');
     const f = j.todoFallback;
     if (!isObj(f)) e.push('jira.todoFallback missing');
     else {

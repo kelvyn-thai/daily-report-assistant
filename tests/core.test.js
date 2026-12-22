@@ -53,11 +53,11 @@ test('JQL matches the verified rules', () => {
   );
   assert.equal(
     todayJql(cfg),
-    'issuetype in ("Task", "Sub-task") AND assignee = currentUser() AND statusCategory = "In Progress" AND sprint in openSprints() AND status NOT IN ("In Review") ORDER BY Rank ASC',
+    'issuetype in ("Task", "Sub-task") AND assignee = currentUser() AND statusCategory in ("To Do", "In Progress") AND sprint in openSprints() AND status NOT IN ("In Review") ORDER BY priority DESC, Rank ASC',
   );
   assert.equal(
     fallbackJql(cfg),
-    'issuetype in ("Task", "Sub-task") AND assignee = currentUser() AND status = "TODO" AND sprint in openSprints() ORDER BY Rank ASC',
+    'issuetype in ("Task", "Sub-task") AND assignee = currentUser() AND status = "TODO" AND sprint in openSprints() ORDER BY priority DESC, Rank ASC',
   );
 });
 

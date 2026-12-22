@@ -1,4 +1,4 @@
-import { yesterdayJql } from './jql.js';
+import { fallbackJql, todayJql, yesterdayJql } from './jql.js';
 
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -10,6 +10,16 @@ export const scheduleState = (cfg) => {
 export const cronOf = ({ time, workingDays }) => {
   const [h, m] = time.split(':').map(Number);
   return `${m} ${h} * * ${[...workingDays].sort((a, b) => a - b).join(',')}`;
+};
+
+const todayRules = (cfg) => {
+  const { todayLimit, todoFallback: fb } = cfg.jira;
+  const query = todayJql(cfg);
+  return [
+    query ? `Today's Jira JQL:\n${query}` : 'Today has no Jira query: no category or status is selected.',
+    `Today selection: de-duplicate by issue key, drop keys already listed under Yesterday, then keep only the first ${todayLimit} in the order Jira returns them. Never re-sort and never list more than ${todayLimit}.`,
+    ...(fb.enabled ? [`Only if Today is then empty, run this JQL and keep at most ${Math.min(fb.maxItems, todayLimit)} in the order returned, again skipping Yesterday's keys${fb.streamRegex ? ' and keeping only summaries whose todoFallback.streamRegex match also appears in a Yesterday summary' : ''}:\n${fallbackJql(cfg)}`] : []),
+  ];
 };
 
 export function buildSetupPrompt(cfg, version = 'unknown') {
@@ -25,6 +35,7 @@ export function buildSetupPrompt(cfg, version = 'unknown') {
     `Report headings: the first section heading is "${cfg.report.sections.yesterday}" only when PREVIOUS_WORKING_DAY is the calendar day right before TODAY; otherwise it is "Last <weekday name of PREVIOUS_WORKING_DAY>" (for example "Last Friday" on a Monday). Never write "${cfg.report.sections.yesterday}" for an older day. The other headings are "${cfg.report.sections.today}" and "${cfg.report.sections.blocker}".`,
     `Yesterday selection: de-duplicate by issue key and keep only items whose current status category is ${cfg.jira.yesterdayCategories?.length ? cfg.jira.yesterdayCategories.join(', ') : 'any category (no filter)'}.`,
     `Jira reads date-only JQL values in the profile timezone of the Jira user running the search. If that timezone differs from ${s.timezone}, tell me in the draft that the window may be shifted instead of silently continuing.`,
+    ...todayRules(cfg),
     `1. Find my Jira items per the config below (Yesterday with that JQL) and write the report in the same layout the Daily Report Assistant page produces (greeting, the previous-day section with the heading rule above, Today, Blocker, "${cfg.report.bullet}" bullets).`,
     `2. Find today's Slack message containing "${cfg.slack.reminderKeyword}" in channel ${cfg.slack.channelId ?? '(choose in the page first)'} and read the whole thread. If I already replied, stop and post nothing. If the reminder is missing or anything is unclear, stop and tell me.`,
     `3. Otherwise do not post anything. Show me the finished report as a draft so I can review and post it myself.`,
