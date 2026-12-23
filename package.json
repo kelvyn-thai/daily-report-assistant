@@ -1,6 +1,6 @@
 {
   "name": "daily-report-assistant",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "audience": "public",
   "private": false,
   "type": "module",
