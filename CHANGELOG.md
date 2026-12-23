@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6 - 2026-12-23
+
+- Fixed: the release ZIP now includes `LICENSE`.
+- Changed: GitHub Actions are pinned to commit SHAs; the QR script pins its `qrcode` version.
+- Docs: removed the stale release-candidate notes; `SECURITY.md` points to the enabled private reporting route.
+
 ## 1.0.5 - 2026-12-22
 
 - Changed: "Today" now lists at most 2 items (setting: 1 or 2), filtered and sorted before the limit is applied.
@@ -38,7 +44,7 @@
 
 First independent open-source preparation, rebuilt on the redesigned UI (settings v2, language and theme, report date, optional scheduling prompt).
 
-- Removed organisation-specific defaults. Defaults are now neutral: no excluded statuses, no stream filter (regex now optional and off), greeting "Daily update", UTC unless the browser reports a zone.
+- Defaults are neutral: no excluded statuses, no stream filter (regex now optional and off), greeting "Daily update", UTC unless the browser reports a zone.
 - New Settings fields: the three section labels and the default Blocker text (greeting, keyword, stream pattern, statuses, categories and timezone are configurable too).
 - Today and To Do suggestions are limited to the current sprint by default (configurable); Yesterday is not.
 - Hardening: connector error results are thrown, never read as success; a stream regex matching empty text is rejected; blank greeting adds no empty line.
@@ -49,4 +55,4 @@ First independent open-source preparation, rebuilt on the redesigned UI (setting
 
 ## 0.2.0 and earlier
 
-Internal pilot versions. History intentionally not carried over.
+Pre-release versions. History not carried over.

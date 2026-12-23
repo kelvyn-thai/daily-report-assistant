@@ -25,7 +25,7 @@ Can people outside the publishing organization open the artifact, install it, co
 | 9 | Whether an outside **invited** guest can write their own private path | UNVERIFIED | not stated |
 | 10 | Install as app: the `desktop` capability lets the Claude desktop app offer installation; elsewhere only `install.state()` and `install.request()` exist; the page shows a button when state is `available` | DOCUMENTED (capability reference) | `describe_capabilities desktop`. The two public docs pages read did not mention installation. |
 | 11 | The install button actually appears and works for any given user | UNVERIFIED | needs the desktop app |
-| 12 | Inside the publishing organization: shared artifact opens, uses own connectors and own private config | Owner path OBSERVED earlier on the private preview; colleague path UNVERIFIED | internal pilot plan, not carried into this repo |
+| 12 | Inside the publishing organization: shared artifact opens, uses own connectors and own private config | Owner path OBSERVED earlier on the private preview; colleague path UNVERIFIED | not yet tested with a second account |
 | 13 | Public artifacts of another organization cannot be edited without invitation; legacy "Share and copy link" links do not open outside the organization | DOCUMENTED | guide; support article |
 
 ## Earlier source-build Install-with-Claude test

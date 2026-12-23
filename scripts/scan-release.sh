@@ -10,7 +10,7 @@ scan() { # name, pattern, [exclude-regex], [git-grep regex mode], [case-sensitiv
   mode=${4:--E}
   case_flag=-i
   if [ "$5" = case-sensitive ]; then case_flag=; fi
-  out=$(git grep -InI "$mode" $case_flag --untracked --exclude-standard "$2" -- . ':!scripts/scan-release.sh' ':!docs/release-candidate-notes.md' | { if [ -n "$3" ]; then grep -vE "$3"; else cat; fi; })
+  out=$(git grep -InI "$mode" $case_flag --untracked --exclude-standard "$2" -- . ':!scripts/scan-release.sh' | { if [ -n "$3" ]; then grep -vE "$3"; else cat; fi; })
   if [ -n "$out" ]; then echo "HIT [$1]"; echo "$out"; fail=1; else echo "clean [$1]"; fi
 }
 scan secrets '(api[_-]?key|secret|passw(or)?d|bearer |xox[abprs]-|ghp_|sk-[A-Za-z0-9]{10}|AKIA[0-9A-Z]{12}|BEGIN [A-Z ]*PRIVATE KEY)' 'index.template.html:.*claude\?\.hot'

@@ -38,7 +38,7 @@ test('release package is complete, versioned and reproducible', () => {
   assert.deepEqual(archiveA, archiveB);
 
   const entries = storedZipEntries(archiveA);
-  for (const required of ['index.html', 'src/app/main.js', 'capabilities.json', 'INSTALL.md', 'version.json']) assert.equal(entries.has(required), true, required);
+  for (const required of ['index.html', 'src/app/main.js', 'capabilities.json', 'INSTALL.md', 'LICENSE', 'version.json']) assert.equal(entries.has(required), true, required);
   assert.equal([...entries].some(([name]) => name.includes('node_modules')), false);
   const capabilities = JSON.parse(entries.get('capabilities.json'));
   assert.equal(capabilities.mcp.servers.find(({ server }) => server === 'Atlassian MCP').tools.includes('executeRead'), true);
