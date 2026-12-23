@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - 2026-12-23
+
+- Maintenance: removed the finished planning notes for the 1.1.0 redesign from the repository and stopped tracking local agent tool folders. No change to the app.
+
 ## 1.1.0 - 2026-12-23
 
 - Changed: new look shared with the Assistant Family apps. A collapsible left sidebar replaces the top tabs; Jira and Slack status and Refresh are in the page header. Light and dark themes are both kept.
