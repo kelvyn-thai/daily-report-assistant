@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-12-23
+
+- Changed: new look shared with the Assistant Family apps. A collapsible left sidebar replaces the top tabs; Jira and Slack status and Refresh are in the page header. Light and dark themes are both kept.
+- Changed: the report editor now fills the window. Jira evidence and Scheduled draft are compact panels beside it on wide windows and below it on narrow ones. Evidence opens after the first Generate on wide windows.
+- Changed: the thread line ("where this will post"), the status message and Submit to thread are in one bar at the bottom. On phone-width windows the thread line and status sit above the editor and Submit stays pinned.
+- Added: a report state label (Empty, Generating, Draft, Edited, Submitted) and three section buttons that jump to the first section, Today and Blocker in the text. The report is still one editable text box with the same format.
+- Changed: the Scheduled draft summary shows On or Off, then the time, timezone and setup state.
+- Fixed: the "Date changed. Generate again" message is cleared when you select the generated date again.
+- Fixed: the channel menu says "Loading…" until channels have loaded, instead of "No channels found".
+- No change to Jira queries, report generation, duplicate detection, the date check, the confirm step, scheduling, saved settings or required permissions.
+
 ## 1.0.6 - 2026-12-23
 
 - Fixed: the release ZIP now includes `LICENSE`.

@@ -320,3 +320,55 @@ test('app wires the stale check into submit eligibility and keeps the regenerati
   assert.match(main, /if \(isStaleFor\(state\.generatedFor, f\.reportDate\)\) \{\n    cancelArm\(\);/);
   assert.match(main, /import \{ isStaleFor \} from '\.\.\/report\.js'/);
 });
+
+test('sections: finds each heading, counts its lines, and reports a missing one as null', async () => {
+  const { sectionOffsets } = await import('../src/app/sections.js');
+  const text = 'Daily update\n\nLast Friday:\n\n• a\n• b\n\nToday:\n\n• c\n\nBlocker:\n\n• None';
+  const heads = ['Last Friday', 'Today', 'Blocker'];
+  const got = sectionOffsets(text, heads);
+  assert.deepEqual(got.map((o) => o.lines), [2, 1, 1]);
+  got.forEach((o, i) => assert.equal(text.slice(o.start, o.end), `${heads[i]}:`));
+  assert.equal(got[1].line, 7);
+  const edited = sectionOffsets(text.replace('Today:', 'Later:'), heads);
+  assert.equal(edited[1], null);
+  assert.equal(edited[0].lines, 4, 'a removed heading leaves its lines with the section above');
+  assert.deepEqual(sectionOffsets('', heads), [null, null, null]);
+  assert.deepEqual(sectionOffsets('Today: not a heading', ['', 'Today', 'x']), [null, null, null]);
+  assert.equal(sectionOffsets('  Today:  \n• x', ['Today'])[0].start, 2);
+  const greeted = sectionOffsets('Today:\n\nYesterday:\n• a\n\nToday:\n• b\n\nBlocker:\n• None', ['Yesterday', 'Today', 'Blocker']);
+  assert.deepEqual(greeted.map((o) => o.line), [2, 5, 8], 'a greeting equal to a heading does not claim the chip');
+  assert.deepEqual(sectionOffsets('Today:\n• b\n\nYesterday:\n• a', ['Yesterday', 'Today']).map((o) => o.line), [3, 0], 'reordered by hand still resolves');
+  assert.deepEqual(sectionOffsets('A:\r\n• x\r\nB:\r\n• y', ['A', 'B']).map((o) => [o.line, o.lines]), [[0, 1], [2, 1]]);
+});
+
+test('report state: submitted only for the exact text, date and channel that were posted', async () => {
+  const { reportState } = await import('../src/app/sections.js');
+  const base = { generating: false, text: 'r', generatedText: 'r', posted: null, reportDate: '2026-12-17', channelId: 'C1' };
+  assert.equal(reportState({ ...base, text: '  ' }), 'empty');
+  assert.equal(reportState(base), 'draft');
+  assert.equal(reportState({ ...base, generatedText: '' }), 'draft', 'hand-typed text is a draft');
+  assert.equal(reportState({ ...base, text: 'r2' }), 'edited');
+  assert.equal(reportState({ ...base, generating: true }), 'generating');
+  const posted = { text: 'r', date: '2026-12-17', channelId: 'C1' };
+  assert.equal(reportState({ ...base, posted }), 'submitted');
+  assert.equal(reportState({ ...base, posted, channelId: 'C2' }), 'draft', 'another channel is not submitted');
+  assert.equal(reportState({ ...base, posted, reportDate: '2026-12-18' }), 'draft');
+  assert.equal(reportState({ ...base, posted, text: 'r2' }), 'edited');
+});
+
+test('template: family tokens, shell ids and version id are present; the old private variables are gone', () => {
+  const html = readFileSync(new URL('../src/app/index.template.html', import.meta.url), 'utf8');
+  for (const id of ['shell', 'nav', 'nav-toggle', 'page-title', 'rstate', 'sec-0', 'sec-1', 'sec-2', 'sched-meta', 'ev-empty', 'app-version', 'target', 'status', 'act']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /--primary:var\(--brand-600\)/);
+  assert.match(html, /--brand-600:#0F766E/);
+  assert.match(html, /\[data-theme=dark\]\{/);
+  assert.doesNotMatch(html, /var\(--(bg|panel|ink|muted|line|accent|accent-ink|soft|focus|ok|err|err-bg|warn-bg|warn-line|warn-ink)\)/);
+  for (const tok of new Set([...html.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))) assert.ok(html.includes(`${tok}:`), `${tok} is used but not defined`);
+});
+
+test('i18n: every key used by the template exists in English and Vietnamese', async () => {
+  const { STRINGS } = await import('../src/app/i18n.js');
+  const html = readFileSync(new URL('../src/app/index.template.html', import.meta.url), 'utf8');
+  for (const [, key] of html.matchAll(/data-i18n(?:-aria|-ph)?="(\w+)"/g)) for (const l of ['en', 'vi']) assert.ok(STRINGS[l][key], `${l}.${key}`);
+  for (const key of ['schedOnChip', 'stEmpty', 'stDraft', 'stGenerating', 'stSubmitted', 'navCollapse', 'navExpand', 'evNone']) for (const l of ['en', 'vi']) assert.ok(STRINGS[l][key], `${l}.${key}`);
+});
