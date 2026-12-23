@@ -9,7 +9,7 @@ Drafts your daily standup from your own Jira work, lets you edit it, and posts i
 [![License: MIT](https://img.shields.io/github/license/kelvyn-thai/daily-report-assistant)](LICENSE)
 [![Release](https://img.shields.io/github/v/tag/kelvyn-thai/daily-report-assistant?label=release)](https://github.com/kelvyn-thai/daily-report-assistant/tags)
 
-![Daily Report Assistant: a generated Yesterday, Today and Blocker report with the Jira and Slack connections shown as green dots](assets/screenshots/02-generate.webp)
+![Daily Report Assistant: a generated Yesterday, Today and Blocker report, with Jira and Slack shown as connected in the header](assets/screenshots/02-generate.webp)
 
 *All screenshots use synthetic sample data.*
 
@@ -74,7 +74,7 @@ A connector-backed Artifact can use each viewer's own Jira and Slack inside the 
 
 **Step 3. Generate from Jira.** Click **Generate from Jira**. Yesterday is what you moved to Done; Today is your top one or two To Do or In Progress items in your current sprint.
 
-![A generated report with the status line "Report generated: 2 done, 2 for today"](assets/screenshots/02-generate.webp)
+![A generated report in the editor, with the Jira evidence panel beside it and the thread line above Submit to thread](assets/screenshots/02-generate.webp)
 
 **Step 4. Review and edit.** Change anything in the box. **Jira evidence** lists the tickets behind each line.
 

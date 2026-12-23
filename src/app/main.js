@@ -11,6 +11,7 @@ import { cacheKeyOf, isFresh } from '../jira-options.js';
 import { applyStatic, getLang, setLang, t } from './i18n.js';
 import { applyTheme } from './theme.js';
 import { chips, initSettings, seg } from './settings-view.js';
+import { reportState, sectionOffsets } from './sections.js';
 
 const $ = (id) => document.getElementById(id);
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -18,7 +19,7 @@ const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const state = {
   cfg: defaultConfig(browserZone()), channels: [], store: null, deps: null,
   reportDate: null, generatedText: '', generatedFor: null, nothing: false, evidence: [], options: { issueTypes: [], statuses: [], source: null, status: 'idle', error: null }, optionsStore: null, optionsSeq: 0, unknownValues: {},
-  pendingSave: 0, caller: null, servers: null, conn: { jira: 'unknown', slack: 'unknown' }, jiraUrl: null, verdict: null, checking: false, checkSeq: 0, busy: false, armed: false, frozen: null, promptShown: false, refreshWarned: false,
+  pendingSave: 0, caller: null, servers: null, conn: { jira: 'unknown', slack: 'unknown' }, jiraUrl: null, verdict: null, checking: false, checkSeq: 0, busy: false, generating: false, posted: null, headings: null, evidenceOpened: false, channelsLoaded: false, armed: false, frozen: null, promptShown: false, refreshWarned: false,
 };
 
 const todayYmd = () => dateInTimezone(new Date(), state.cfg.schedule.timezone);
@@ -169,10 +170,46 @@ function paintEditor() {
   const empty = state.nothing && state.generatedFor && editorText() === state.generatedText;
   $('empty').hidden = !empty;
   if (empty) $('empty').textContent = t('emptyBanner', { date: fmtDate(state.generatedFor), types: state.cfg.jira.issueTypes.join(', ') || t('typesAny'), scope: sprintScope() });
-  const edited = state.generatedText !== '' && editorText() !== state.generatedText;
-  $('edited').hidden = !edited;
+  const text = editorText();
+  const edited = state.generatedText !== '' && text !== state.generatedText;
   $('discard').hidden = !edited || state.armed;
-  $('copy').disabled = editorText() === '';
+  $('copy').disabled = text === '';
+  const st = reportState({ generating: state.generating, text, generatedText: state.generatedText, posted: state.posted, reportDate: state.reportDate, channelId: state.cfg.slack.channelId });
+  const chip = $('rstate');
+  const label = t({ generating: 'stGenerating', empty: 'stEmpty', submitted: 'stSubmitted', edited: 'edited', draft: 'stDraft' }[st]);
+  if (chip.dataset.shown !== `${st}|${label}`) {
+    chip.dataset.shown = `${st}|${label}`;
+    chip.className = `chip st-${st}`;
+    chip.replaceChildren(...(st === 'generating' ? [Object.assign(document.createElement('span'), { className: 'spin' })] : []), label);
+  }
+  const heads = sectionHeadings();
+  sectionOffsets(text, heads).forEach((o, i) => {
+    const b = $(`sec-${i}`);
+    // No count on the third section: "Blocker · 1" would read as one blocker when the line is "None".
+    b.textContent = o && i < 2 ? `${heads[i]} · ${o.lines}` : heads[i];
+    b.disabled = !o;
+  });
+}
+
+const sectionHeadings = () => {
+  const s = state.cfg.report.sections;
+  return state.headings ?? [s.yesterday, s.today, s.blocker];
+};
+
+function jumpToSection(i) {
+  const o = sectionOffsets(editorText(), sectionHeadings())[i];
+  if (!o) return;
+  const box = $('report');
+  box.focus();
+  box.setSelectionRange(o.start, o.end);
+  // A textarea cannot report where a character is, so the text above the heading is laid out in a copy of the same width and font.
+  const cs = getComputedStyle(box);
+  const mirror = document.createElement('div');
+  mirror.style.cssText = `position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;width:${box.clientWidth}px;font:${cs.font};padding:0 ${cs.paddingRight} 0 ${cs.paddingLeft}`;
+  mirror.textContent = box.value.slice(0, o.start);
+  document.body.append(mirror);
+  box.scrollTop = Math.max(0, mirror.offsetHeight - parseFloat(cs.lineHeight) * 2);
+  mirror.remove();
 }
 
 function paintEvidence() {
@@ -190,8 +227,11 @@ function paintEvidence() {
       a.title = t('openTicket', { key: r.key });
       keyCell.append(a);
     } else keyCell.textContent = r.key;
-    [r.status, r.summary, t(r.used === 'yesterday' ? 'usedYesterday' : 'usedToday')].forEach((v) => { tr.insertCell().textContent = v; });
+    tr.insertCell().append(Object.assign(document.createElement('span'), { className: 'chip', textContent: r.status }));
+    [r.summary, t(r.used === 'yesterday' ? 'usedYesterday' : 'usedToday')].forEach((v) => { tr.insertCell().textContent = v; });
   }
+  $('ev-empty').hidden = state.evidence.length > 0;
+  $('ev-empty').textContent = t(state.generatedFor ? 'evNone' : 'evEmpty');
   $('ev-sum').textContent = state.generatedFor ? t('evidenceN', { n: state.evidence.length }) : t('evidence');
 }
 
@@ -212,7 +252,7 @@ function paintControls() {
 function fillChannelSelect() {
   const sel = $('channel');
   const current = state.cfg.slack.channelId;
-  const opts = [Object.assign(document.createElement('option'), { value: '', textContent: state.channels.length ? t('channelPick') : t('channelNone') })];
+  const opts = [Object.assign(document.createElement('option'), { value: '', textContent: !state.channelsLoaded ? t('loading') : state.channels.length ? t('channelPick') : t('channelNone') })];
   const list = state.channels.some((c) => c.id === current) || !current ? state.channels : [...state.channels, { id: current, name: current }];
   for (const ch of list) opts.push(Object.assign(document.createElement('option'), { value: ch.id, textContent: `#${ch.name}` }));
   sel.replaceChildren(...opts);
@@ -245,6 +285,7 @@ async function runCheck() {
 async function doGenerate() {
   const forDate = state.reportDate;
   state.busy = true;
+  state.generating = true;
   paintControls();
   sayBusy(t('readingJira'));
   try {
@@ -252,6 +293,7 @@ async function doGenerate() {
     $('report').value = out.report.text;
     state.generatedText = out.report.text;
     state.generatedFor = forDate;
+    state.headings = [out.dates.yesterdayLabel, state.cfg.report.sections.today, state.cfg.report.sections.blocker];
     state.nothing = out.report.nothingToReport;
     state.evidence = [...out.selection.yesterday.map((i) => ({ ...i, used: 'yesterday' })), ...out.selection.today.map((i) => ({ ...i, used: 'today' }))];
     state.unknownValues = {};
@@ -263,6 +305,10 @@ async function doGenerate() {
     }
     settings.paint();
     paintEvidence();
+    if (state.evidence.length && !state.evidenceOpened && matchMedia('(min-width:1100px)').matches) {
+      state.evidenceOpened = true;
+      $('evidence').open = true;
+    }
     const past = forDate < todayYmd();
     if (state.nothing) say('');
     else say((past ? t('generatedPast', { date: fmtDate(forDate) }) : t('generated', { done: out.selection.yesterday.length, todo: out.selection.today.length })) + ' ' + t('sprintScoped', { scope: sprintScope() }));
@@ -273,6 +319,7 @@ async function doGenerate() {
     say(t('jiraFail', { err: describeError(e) }), 'err');
   } finally {
     state.busy = false;
+    state.generating = false;
     paintControls();
   }
 }
@@ -315,7 +362,10 @@ async function confirmPost() {
   try {
     const cfg = { ...state.cfg, slack: { ...state.cfg.slack, channelId: f.channelId } };
     const r = await submitReport({ slack: state.deps.slack, now: new Date(), reportDate: f.reportDate }, cfg, f.text);
-    if (r.posted) say(t('posted', { date: fmtDate(f.reportDate) }), 'okk');
+    if (r.posted) {
+      state.posted = { text: f.text, date: f.reportDate, channelId: f.channelId };
+      say(t('posted', { date: fmtDate(f.reportDate) }), 'okk');
+    }
     else say(t('postBlocked', { why: verdictText(r) }), 'err');
   } catch (e) {
     say(t('postFailed', { err: describeError(e) }), 'err');
@@ -345,6 +395,7 @@ function onDateChange() {
   }
   state.reportDate = v;
   if (state.generatedFor && state.generatedFor !== v) say(t('dateChanged'));
+  else if ($('status').textContent === t('dateChanged')) say('');
   runCheck();
 }
 
@@ -362,7 +413,9 @@ function paintSched() {
   const st = scheduleState(c);
   $('s-on').setAttribute('aria-checked', String(s.enabled));
   $('s-body').hidden = !s.enabled;
-  $('sched-sum').textContent = t({ off: 'schedOff', not_set_up: 'schedNotSet', confirmed: 'schedConfirmed' }[st]);
+  $('sched-sum').textContent = t(s.enabled ? 'schedOnChip' : 'schedOff');
+  $('sched-sum').className = `chip sched-sum ${s.enabled ? 'ok' : ''}`;
+  $('sched-meta').textContent = s.enabled ? `${s.time} · ${s.timezone} · ${t(st === 'confirmed' ? 'schedConfirmed' : 'schedNotSet')}` : '';
   $('s-time').value = s.time;
   $('s-tz').textContent = s.timezone;
   const names = t('days').split(',');
@@ -413,10 +466,30 @@ function showTab(name) {
   $('settings-page').hidden = name !== 'settings';
   $('tab-report').setAttribute('aria-selected', String(name === 'report'));
   $('tab-settings').setAttribute('aria-selected', String(name === 'settings'));
+  $('page-title').dataset.i18n = name === 'report' ? 'tabReport' : 'tabSettings';
+  $('page-title').textContent = t($('page-title').dataset.i18n);
+}
+
+// The rail starts icon-only on narrow windows; the toggle then works at any width.
+const narrow = matchMedia('(max-width:1199px)');
+function setNav(open) {
+  $('shell').dataset.nav = open ? 'open' : 'mini';
+  $('nav-toggle').setAttribute('aria-expanded', String(open));
+  paintNavLabels();
+}
+function paintNavLabels() {
+  const open = $('shell').dataset.nav === 'open';
+  $('nav-toggle').title = t(open ? 'navCollapse' : 'navExpand');
+  $('nav-toggle').setAttribute('aria-label', $('nav-toggle').title);
+  $('reload').title = t('refresh');
+  $('tab-report').title = t('tabReport');
+  $('tab-settings').title = t('tabSettings');
+  $('install').title = t('install');
 }
 
 function repaintAll() {
   applyStatic();
+  paintNavLabels();
   fillChannelSelect();
   paintControls();
   paintEvidence();
@@ -494,8 +567,15 @@ async function boot() {
     }
     location.reload();
   };
-  $('tab-report').onclick = () => showTab('report');
-  $('tab-settings').onclick = () => showTab('settings');
+  setNav(!narrow.matches);
+  narrow.addEventListener('change', () => setNav(!narrow.matches));
+  $('nav-toggle').onclick = () => setNav($('shell').dataset.nav !== 'open');
+  const closeDrawer = () => { if (narrow.matches) setNav(false); };
+  $('scrim').onclick = closeDrawer;
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('shell').dataset.nav === 'open') closeDrawer(); });
+  [0, 1, 2].forEach((i) => { $(`sec-${i}`).onclick = () => jumpToSection(i); });
+  $('tab-report').onclick = () => { showTab('report'); closeDrawer(); };
+  $('tab-settings').onclick = () => { showTab('settings'); closeDrawer(); };
   $('gen').onclick = onGenerate;
   $('copy').onclick = onCopy;
   $('discard').onclick = () => { $('report').value = state.generatedText; paintControls(); say(t('discarded')); };
@@ -554,6 +634,7 @@ async function boot() {
     state.conn.slack = 'bad';
     say(t('channelsFail', { err: describeError(e) }), 'err');
   }
+  state.channelsLoaded = true;
   repaintAll();
   if (invalidNote) return say(invalidNote, 'err');
   if (retiredNote) return say(retiredNote, 'err');
@@ -575,4 +656,5 @@ async function offerInstall() {
 }
 
 offerInstall();
-boot().catch((e) => say(t('startupFail', { err: describeError(e) })));
+// Every way out of boot ends the channel selector's loading state.
+boot().catch((e) => say(t('startupFail', { err: describeError(e) }))).finally(() => { state.channelsLoaded = true; fillChannelSelect(); });
