@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 - 2026-12-23
+
+- Maintenance: project instructions (`CLAUDE.md`) gain a scope control rule and a definition of "ship". No change to the app.
+
 ## 1.1.1 - 2026-12-23
 
 - Maintenance: removed the finished planning notes for the 1.1.0 redesign from the repository and stopped tracking local agent tool folders. No change to the app.
