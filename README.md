@@ -54,7 +54,7 @@ The ZIP is a verified transport package, not an Anthropic-defined import format.
 
 ### Install a specific release
 
-Replace “latest stable release” in the prompt with an exact tag, for example: `Install release v1.0.5 ...`. Claude must download assets from that exact release and confirm `version.json` matches the tag.
+Replace “latest stable release” in the prompt with an exact tag, for example: `Install release v1.0.6 ...`. Claude must download assets from that exact release and confirm `version.json` matches the tag.
 
 ### Update to a newer release
 
@@ -159,7 +159,7 @@ Needs Node 20+; no dependencies.
 ```bash
 npm test          # unit tests (node --test)
 npm run build     # reproducible build into dist/
-npm run package:release -- --tag=v1.0.5  # package the matching prebuilt release
+npm run package:release -- --tag=v1.0.6  # package the matching prebuilt release
 npm run demo      # run the app on localhost with synthetic data, no network
 ./scripts/scan-release.sh   # release hygiene scan
 ```

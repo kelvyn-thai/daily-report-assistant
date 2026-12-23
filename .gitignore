@@ -2,3 +2,5 @@ dist/
 release-assets/
 .scratch/
 .scan-denylist
+.DS_Store
+.claude/

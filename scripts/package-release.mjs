@@ -113,6 +113,7 @@ export function createReleasePackage({ tag, dist = join(root, 'dist'), output = 
   const files = walk(dist).map((file) => ({ name: relative(dist, file).split('\\').join('/'), data: readFileSync(file) }));
   files.push(
     { name: 'capabilities.json', data: readFileSync(join(root, 'release/capabilities.json')) },
+    { name: 'LICENSE', data: readFileSync(join(root, 'LICENSE')) },
     { name: 'INSTALL.md', data: readFileSync(join(root, 'release/INSTALL.md')) },
     { name: 'version.json', data: Buffer.from(`${JSON.stringify(metadata, null, 2)}\n`) }
   );

@@ -11,5 +11,5 @@ let ok = false;
 try { ok = new URL(url).protocol === 'https:'; } catch { /* handled below */ }
 if (!ok) { console.error('Give the final public https share link as the first argument.'); process.exit(1); }
 if (!verified) { console.error('Refusing: pass --verified only after the final link was tested (see docs/distribution-verification.md).'); process.exit(1); }
-execFileSync('npx', ['--yes', 'qrcode', '-t', 'svg', '-o', out, url], { stdio: 'inherit' });
+execFileSync('npx', ['--yes', 'qrcode@1.5.4', '-t', 'svg', '-o', out, url], { stdio: 'inherit' });
 console.log(`wrote ${out}`);
