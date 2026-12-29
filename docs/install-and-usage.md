@@ -45,7 +45,7 @@ Not in the UI: project keys, the Jira site id (only matters with several Jira si
 
 ## Scheduled draft (optional, off by default)
 
-The page cannot create or read scheduled tasks. It builds a setup prompt you copy into the Claude desktop app, which then creates the task using your own connectors. The task only prepares a draft; you review and post it yourself. Automatic submission is planned for v1.1, after unattended duplicate detection and scheduling are verified.
+The page cannot create or read scheduled tasks. It builds a setup prompt you copy into the Claude desktop app, which then creates the task using your own connectors. The task only prepares a draft; you review and post it yourself. There is no automatic submission.
 
 ## Troubleshooting
 
