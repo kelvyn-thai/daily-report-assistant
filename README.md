@@ -139,7 +139,7 @@ More messages: [docs/install-and-usage.md](docs/install-and-usage.md).
 - Jira reads the first 100 results.
 - Not tested with a screen reader or on a real phone.
 - Outside-organization use is **untested** (documented as unsupported).
-- Scheduling only **prepares a draft**; you still review and submit. Automatic submit is planned for v1.1.
+- Scheduling only **prepares a draft**; you still review and submit. There is no automatic submit.
 
 ### Who can use which link
 
