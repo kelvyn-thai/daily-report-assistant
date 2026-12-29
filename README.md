@@ -4,7 +4,7 @@
 
 **Your standup. Your rules.**
 
-Drafts your daily standup from your own Jira work, lets you edit it, and posts it to your Slack daily-report thread only when you click Submit.
+A Claude Artifact app that drafts your daily standup from your own Jira work, lets you edit it, and posts it to your Slack daily-report thread only when you click Submit.
 
 [![License: MIT](https://img.shields.io/github/license/kelvyn-thai/daily-report-assistant)](LICENSE)
 [![Release](https://img.shields.io/github/v/tag/kelvyn-thai/daily-report-assistant?label=release)](https://github.com/kelvyn-thai/daily-report-assistant/tags)
